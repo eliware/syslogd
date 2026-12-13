@@ -1,27 +1,39 @@
 # Dependencies
 node_modules/
 
-# Environment and secrets
-.env
-.env.*
-!.env.example
+# Version control state
+.git/
 
-# Test and coverage output
+# Test coverage
 coverage/
 .nyc_output/
 
-# Logs
-*.log
+# Build output
+build/
+dist/
+
+# Generated artifacts and caches
+artifacts/
+.cache/
+
+# Runtime data
 logs/
-
-# Runtime files
+*.log
 *.pid
-*.pid.lock
+*.seed
 
-# Local agent/tool state
-.agentx_responseid
+# Environment secrets
 
-# OS and editor files
-.DS_Store
+# Machine-specific files
 .vscode/
 .idea/
+.DS_Store
+Thumbs.db
+
+# Local agent state
+.agentx*
+generated/
+test-results/
+.env*
+!.env.example
+!**/.env.example

@@ -1,0 +1,51 @@
+import { expect, jest, test } from "@jest/globals";
+import createShutdownHook from "../../src/backend/shutdown.mjs";
+
+test("closes the server and logs on each completed shutdown", async () => {
+  const server = { close: jest.fn().mockResolvedValue(undefined) };
+  const log = { info: jest.fn() };
+  const shutdown = createShutdownHook({ server, log });
+
+  await shutdown();
+  await shutdown();
+
+  expect(server.close).toHaveBeenCalledTimes(2);
+  expect(log.info).toHaveBeenCalledTimes(2);
+  expect(log.info).toHaveBeenCalledWith("Web application stopped");
+});
+
+test("retries shutdown after the server close fails", async () => {
+  const error = new Error("close failed");
+  const server = {
+    close: jest.fn().mockRejectedValueOnce(error).mockResolvedValueOnce(undefined),
+  };
+  const log = { info: jest.fn() };
+  const shutdown = createShutdownHook({ server, log });
+
+  await expect(shutdown()).rejects.toBe(error);
+  await shutdown();
+  await shutdown();
+
+  expect(server.close).toHaveBeenCalledTimes(3);
+  expect(log.info).toHaveBeenCalledTimes(2);
+});
+
+test("shares an in-flight server close", async () => {
+  let finishClose;
+  const closePromise = new Promise((resolve) => {
+    finishClose = resolve;
+  });
+  const server = { close: jest.fn(() => closePromise) };
+  const log = { info: jest.fn() };
+  const shutdown = createShutdownHook({ server, log });
+
+  const firstShutdown = shutdown();
+  const secondShutdown = shutdown();
+  await Promise.resolve();
+  expect(server.close).toHaveBeenCalledTimes(1);
+
+  finishClose();
+  await Promise.all([firstShutdown, secondShutdown]);
+
+  expect(log.info).toHaveBeenCalledTimes(1);
+});

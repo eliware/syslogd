@@ -1,0 +1,10 @@
+version: "19.0"
+description: Requirements for the Eliware syslogd web application.
+directives:
+  - id: E-1090.0
+    dos:
+      - Provide a Node.js web application with public assets and documented routes.
+      - Use Eliware ID E-1090 as the default web port.
+      - Describe the syslog collector purpose and the verified repository metadata.
+    donts:
+      - Do not document routes or system behavior that the code does not provide.

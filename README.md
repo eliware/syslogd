@@ -1,0 +1,106 @@
+# [![eliware.org](https://eliware.org/logos/brand.png)](https://discord.gg/M6aTR9eTwN)
+
+## @eliware/syslogd [![License](https://img.shields.io/github/license/eliware/syslogd)](https://github.com/eliware/syslogd/blob/main/LICENSE) [![CI](https://github.com/eliware/syslogd/actions/workflows/ci.yaml/badge.svg)](https://github.com/eliware/syslogd/actions/workflows/ci.yaml)
+
+Collects raw syslog messages through TCP and UDP and stores them in daily MySQL tables for system administrators.
+
+## Table of Contents
+
+- [Features](#features)
+- [Requirements](#requirements)
+- [Setup](#setup)
+- [Usage](#usage)
+- [Development](#development)
+- [Testing](#testing)
+- [Troubleshooting](#troubleshooting)
+- [Security](#security)
+- [Configuration](#configuration)
+- [Routes](#routes)
+- [Assets](#assets)
+- [Development server](#development-server)
+- [Build](#build)
+- [Deployment](#deployment)
+- [Support](#support)
+- [Links](#links)
+- [License](#license)
+
+## Features
+
+Run the syslogd web application on port `1090`.
+The site describes TCP and UDP collection and daily MySQL storage.
+Read the [web application guide](docs/README.md) for setup and operation details.
+
+The package keywords are `log-collector`, `mysql`, `nodejs`, `syslog`, `system-service`, `tcp`, and `udp`.
+
+## Requirements
+
+Use Node.js 26 or later. Use npm to install dependencies and run repository commands.
+
+## Setup
+
+Run `npm ci` from the repository root.
+
+## Usage
+
+Follow the [web application guide](docs/README.md) to configure, build, and run the app. Read [release notes](RELEASE_NOTES.md) for version history.
+
+## Development
+
+Read [AGENTS.md](AGENTS.md) and [the specifications index](specs/README.md) before changing files. Keep server code in `src/backend/` and browser code in `src/frontend/`.
+
+## Testing
+
+Run `npm test` for aggregate validation. Pass test file paths to run focused tests. See the [web application guide](docs/web-application.md#validate-changes) for validation commands.
+
+## Troubleshooting
+
+Check the [web application guide](docs/web-application.md#troubleshooting) for server, API, offline, browser, and container problems.
+
+## Security
+
+Keep credentials, private data, and runtime state out of Git. Store secret values in an approved secret store.
+
+## Configuration
+
+Set `PORT` to set the server port. It defaults to `1090` and accepts integers from `1` through `65535`. Set `LOG_LEVEL` to control application log output. It defaults to `info` and accepts `error`, `warn`, `info`, `http`, `verbose`, `debug`, or `silly`. Startup rejects an invalid `PORT` value before it opens a connection. Startup rejects other `LOG_LEVEL` values.
+
+## Routes
+
+See the [web application guide](docs/web-application.md#routes-and-api-example) for routes, response codes, and the API example.
+
+## Assets
+
+Store source assets in `public/`. See the [web application guide](docs/web-application.md#routes-and-api-example) for served asset paths.
+
+## Development server
+
+Install Chrome with `npm run puppeteer` before browser checks. See [browser validation](docs/web-application.md#browser-validation).
+
+## Build
+
+Run `npm run build` to create the browser bundles in `dist/`.
+
+## Deployment
+
+Build the local container with `docker compose up --build -d`. The application listens on port `1090`.
+Use your host firewall and network rules to limit access when required.
+
+## Support
+
+For help, questions, or to chat with the author and community, visit:
+
+[![Discord](https://eliware.org/logos/discord_96.png)](https://discord.gg/M6aTR9eTwN)[![eliware.org](https://eliware.org/logos/eliware_96.png)](https://discord.gg/M6aTR9eTwN)
+
+**[eliware.org on Discord](https://discord.gg/M6aTR9eTwN)**
+
+## Links
+
+- [Home Page](https://eliware.org)
+- [GitHub Org](https://github.com/eliware)
+- [GitHub Repo](https://github.com/eliware/syslogd)
+- [Bug Reports](https://github.com/eliware/syslogd/issues)
+- [Discord](https://discord.gg/M6aTR9eTwN)
+
+## License
+
+[MIT © Eliware](LICENSE)

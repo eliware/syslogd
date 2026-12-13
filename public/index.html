@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101b2d" />
+    <meta
+      name="description"
+      content="Collect raw syslog messages over TCP and UDP, then store them in daily MySQL tables."
+    />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/template.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/template-192.png" />
+    <link rel="stylesheet" href="/styles.css" />
+    <title>Syslogd | Start with a strong foundation</title>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="/">
+          <img src="/icons/template.svg" alt="" width="40" height="40" />
+          <span>SYSLOGD</span>
+        </a>
+        <span class="status"><span class="status-dot"></span> Collector online</span>
+      </header>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow">ELIWARE SYSTEM LOG COLLECTOR</p>
+          <h1 id="hero-title">One place for<br /><span>system logs.</span></h1>
+          <p class="intro">
+            Receive raw syslog messages over TCP and UDP. Store each message with source details in
+            a daily MySQL table.
+          </p>
+          <a class="button" href="#starter-kit"
+            >View system details <span aria-hidden="true">↘</span></a
+          >
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
+          <div class="core"><span>S</span><i></i></div>
+          <span class="spark spark-one">✳</span><span class="spark spark-two">✦</span>
+        </div>
+      </section>
+      <section class="starter" id="starter-kit" aria-labelledby="starter-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">SYSLOG COLLECTOR</p>
+            <h2 id="starter-title">Built for daily operations.</h2>
+          </div>
+          <p>Receive over TCP and UDP.<br />Store raw lines in MySQL.</p>
+        </div>
+        <div class="cards">
+          <article class="card">
+            <span class="card-icon">⌘</span>
+            <h3>Two transports</h3>
+            <p>Accept syslog messages from TCP streams and UDP datagrams.</p>
+            <span class="card-index">01 / INTAKE</span>
+          </article>
+          <article class="card">
+            <span class="card-icon">◈</span>
+            <h3>Daily tables</h3>
+            <p>Keep raw message lines and source details in date-based MySQL tables.</p>
+            <span class="card-index">02 / STORAGE</span>
+          </article>
+          <article class="card">
+            <span class="card-icon">↗</span>
+            <h3>Batch writes</h3>
+            <p>Buffer messages briefly and write them to MySQL in batches.</p>
+            <span class="card-index">03 / DELIVERY</span>
+          </article>
+        </div>
+      </section>
+      <footer>
+        <span>SYSLOGD <span class="footer-muted">— ELIWARE SYSTEM LOG COLLECTOR</span></span
+        ><span data-status>Loading browser assets.</span>
+      </footer>
+    </main>
+    <script type="module" src="/client.js"></script>
+  </body>
+</html>

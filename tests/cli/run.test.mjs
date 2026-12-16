@@ -58,3 +58,23 @@ test("reports status without response bodies", async () => {
   expect(await cli(["logs"])).toBe(1);
   expect(report).toHaveBeenCalledWith("The log API returned HTTP 401.");
 });
+
+test("uses timestamp colors on terminals unless NO_COLOR is set", async () => {
+  const original = Object.getOwnPropertyDescriptor(process.stdout, "isTTY");
+  Object.defineProperty(process.stdout, "isTTY", { configurable: true, value: true });
+  try {
+    const { request, write, cli } = setup();
+    request.mockImplementation(async () =>
+      Response.json({ rows: [{ ...row, severity: 3 }], previous: null }),
+    );
+    await cli(["logs"]);
+    expect(write.mock.calls[0][0]).toContain("\x1b[38;2;");
+    await cli(["logs"], { ...env, NO_COLOR: "" });
+    expect(write.mock.calls[1][0]).toBe("time host hello world");
+    await cli(["logs", "--json"]);
+    expect(write.mock.calls[2][0]).toBe(JSON.stringify({ ...row, severity: 3 }));
+  } finally {
+    if (original) Object.defineProperty(process.stdout, "isTTY", original);
+    else delete process.stdout.isTTY;
+  }
+});

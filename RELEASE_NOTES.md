@@ -11,6 +11,7 @@
 - Provide a responsive EliD dashboard with live messages and earlier records.
 - Add severity colors, filters, a timeline, JSON details, and export controls.
 - Provide `syslog-cli` for read-only history and live messages.
+- Color CLI timestamps by severity in terminal output.
 - Support bearer tokens for API and CLI access.
 - Provide health and readiness routes for the server, database, and collector.
 - Support verified TLS for MariaDB connections.

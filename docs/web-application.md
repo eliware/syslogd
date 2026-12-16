@@ -108,6 +108,11 @@ syslog-cli --help
 ```
 
 The CLI prints the latest 100 matching messages in chronological order by default.
+
+Terminal output colors the timestamp by severity using the dashboard palette.
+Set `NO_COLOR` to disable colors.
+Piped output and JSON output use plain text.
+
 Use `--json` for one JSON object on each line.
 Use `--follow` to receive live messages after the initial results.
 If the stream closes, the command exits with code 1.

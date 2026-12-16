@@ -1,6 +1,7 @@
 import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
 import options from "./options.mjs";
+import formatLog from "./format-log.mjs";
 
 const help = `Usage: syslog-cli logs [options]
   --limit N            Show 1 to 10000 messages. The default is 100.
@@ -36,14 +37,9 @@ export default async function run(args, env, version, write, report, request) {
     return 1;
   }
   const { params, limit, json, follow } = command;
+  const color = Boolean(process.stdout.isTTY && !("NO_COLOR" in env));
   function print(row) {
-    write(
-      json
-        ? JSON.stringify(row)
-        : [row.received_at, row.remote_address, row.raw_line]
-            .join(" ")
-            .replace(/[\p{Cc}\p{Cf}]/gu, " "),
-    );
+    write(json ? JSON.stringify(row) : formatLog(row, color));
   }
   let failure = "Check SYSLOGD_API_URL. Use HTTPS for remote connections.";
   try {

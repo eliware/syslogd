@@ -1,0 +1,26 @@
+import { expect, jest, test } from "@jest/globals";
+import create from "../../src/frontend/filters.mjs";
+import dom from "../../test-fixtures/dom.mjs";
+test("stores and restores filters", () => {
+  const { doc, win, get, levels } = dom();
+  const run = jest.fn();
+  const f = create(doc, win, levels, run);
+  get("errors").click();
+  expect(run.mock.calls.at(-1)[0].get("severity")).toBe("0,1,2,3");
+  get("filters").reset();
+  f.select("hostname", "demo");
+  f.range(1700000000000, 1700000060000);
+  get("levels").querySelector("input").checked = true;
+  get("filters").requestSubmit();
+  win.prompt = jest.fn().mockReturnValueOnce("test");
+  get("save").click();
+  get("save").click();
+  get("filters").reset();
+  get("saved").selectedIndex = 1;
+  get("saved").onchange();
+  expect(run.mock.calls.at(-1)[0].get("severity")).toBe("-1");
+  get("filters").elements.namedItem("minutes").onchange();
+  get("remove").click();
+  get("remove").click();
+  get("saved").onchange();
+});

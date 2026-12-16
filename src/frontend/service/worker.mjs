@@ -1,6 +1,6 @@
 import registerOfflineFetchHandler from "./fetch-handler.mjs";
 
-const cacheName = "syslogd-shell-v2";
+const cacheName = "syslogd-shell-v3";
 const cachePrefix = "syslogd-shell-";
 const appShell = [
   "/bootstrap.min.css",

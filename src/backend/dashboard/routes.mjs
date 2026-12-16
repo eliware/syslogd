@@ -31,7 +31,7 @@ export default function registerDashboardRoutes(
   server.get("/api/logs", { preHandler: authorize }, async (request, reply) => {
     const cursor = request.query.before ? decodeCursor(request.query.before) : null;
     if (request.query.before && !cursor) return reply.code(400).send({ error: "Invalid cursor." });
-    return database.logs.history(cursor);
+    return database.logs.history(cursor, request.query);
   });
 
   server.get("/api/logs/live", { preHandler: authorize }, (request, reply) => {
@@ -61,7 +61,7 @@ export default function registerDashboardRoutes(
     async function poll() {
       if (!auth.session(request)) return close();
       try {
-        const rows = await database.logs.after(current);
+        const rows = await database.logs.after(current, request.query);
         if (closed) return;
         for (const row of rows) {
           if (!response.write(`id: ${row.cursor}\ndata: ${JSON.stringify(row)}\n\n`))
@@ -69,7 +69,7 @@ export default function registerDashboardRoutes(
           current = decodeCursor(row.cursor);
         }
         if (!rows.length) response.write(": heartbeat\n\n");
-        timer = setTimeout(poll, 2000);
+        timer = setTimeout(poll, rows.length === 100 ? 0 : 2000);
       } catch {
         close();
       }

@@ -1,5 +1,5 @@
 export default function createCursorCodec() {
-  const tablePattern = /^syslog_\d{8}$/;
+  const tablePattern = /^syslog_v2_\d{8}$/;
 
   function validTable(table) {
     return typeof table === "string" && tablePattern.test(table);

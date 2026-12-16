@@ -1,3 +1,4 @@
+import ingest from "../src/backend/syslog/ingest.mjs";
 import Fastify from "fastify";
 import { resolve } from "node:path";
 import registerDashboardRoutes from "../src/backend/dashboard/routes.mjs";
@@ -6,21 +7,38 @@ import createCursorCodec from "../src/backend/dashboard/cursor.mjs";
 
 export default async function startDashboardFixture() {
   const { encode } = createCursorCodec();
-  const table = "syslog_20261216";
+  const table = "syslog_v2_20261216";
   let pending = [];
   function message(id) {
-    return {
+    const row = {
       id: String(id),
       cursor: encode(table, id),
-      received_at: "2026-12-16T12:00:00.000Z",
+      received_at: new Date(Date.UTC(2026, 11, 16, 12, 0, id)).toISOString(),
       transport: id % 2 ? "udp" : "tcp",
       remote_address: id % 2 ? "192.0.2.10" : "192.0.2.20",
       raw_line: [
-        "<134>1 2026-12-16T12:00:00Z gateway-01 web - - - GET /health 200",
-        "<30>1 2026-12-16T12:00:00Z switch-01 network - - - Interface link up",
-        "<134>1 2026-12-16T12:00:00Z database-01 mariadb - - - Connection accepted",
+        '<134>1 2026-12-16T12:00:00Z gateway-01 web - - - {"path":"/health","status":200}',
+        "<28>1 2026-12-16T12:00:00Z switch-01 network - - - Interface link up",
+        "<131>1 2026-12-16T12:00:00Z database-01 mariadb - - - Connection refused",
         "<30>1 2026-12-16T12:00:00Z host-02 systemd - - - Service started",
-      ][id % 4],
+      ][id % 4].replace(
+        "2026-12-16T12:00:00Z",
+        new Date(Date.UTC(2026, 11, 16, 12, 0, id)).toISOString(),
+      ),
+    };
+    const [severity, facility, event_time, hostname, application, pid, msgid, structured, message] =
+      ingest(row.raw_line).parsed;
+    return {
+      ...row,
+      severity,
+      facility,
+      event_time,
+      hostname,
+      application,
+      pid,
+      msgid,
+      structured,
+      message,
     };
   }
   const logs = {

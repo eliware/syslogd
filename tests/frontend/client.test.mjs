@@ -1,5 +1,6 @@
+jest.unstable_mockModule("../../src/frontend/dashboard.mjs", () => ({ default: jest.fn() }));
 import { expect, jest, test } from "@jest/globals";
-import renderHome from "../../src/frontend/client.mjs";
+const { default: renderHome } = await import("../../src/frontend/client.mjs");
 
 test("renders Material Design icons and initializes the dashboard", () => {
   const element = { dataset: { icon: "server" }, append: jest.fn() };
@@ -10,6 +11,7 @@ test("renders Material Design icons and initializes the dashboard", () => {
     querySelector: () => null,
   };
   renderHome(document);
+  renderHome({ ...document, defaultView: {}, querySelectorAll: () => [] });
   expect(createElementNS).toHaveBeenCalledTimes(2);
   expect(element.append).toHaveBeenCalledTimes(1);
 });

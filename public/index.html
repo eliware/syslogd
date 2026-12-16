@@ -3,62 +3,115 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#101720" />
-    <meta name="description" content="View and follow syslog messages." />
+    <meta name="description" content="Explore system messages and follow live events." />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" href="/icons/template.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/template.svg" />
     <link rel="stylesheet" href="/bootstrap.min.css" />
     <link rel="stylesheet" href="/styles.css" />
     <title>Syslogd | Log dashboard</title>
   </head>
   <body>
-    <main class="container-fluid dashboard">
-      <header class="dashboard-header">
-        <div class="brand">
-          <span class="brand-icon" data-icon="server" aria-hidden="true"></span>
-          <div>
-            <p class="eyebrow">ELIWARE OPERATIONS</p>
-            <h1>Syslogd</h1>
-          </div>
-        </div>
+    <main class="container-fluid">
+      <header>
+        <span data-icon="server"></span>
+        <h1>Syslogd</h1>
+        <span class="muted">/</span> Explorer
+        <div data-stream-status role="status"><span data-status-text>Connecting</span></div>
+        <button id="pause">Pause</button>
         <form action="/auth/logout" method="post">
-          <button class="btn btn-outline-secondary" type="submit">
-            <span data-icon="logout" aria-hidden="true"></span> Sign out
-          </button>
+          <button title="Sign out" aria-label="Sign out"><span data-icon="logout"></span></button>
         </form>
       </header>
-      <section class="log-panel" aria-labelledby="log-title">
-        <div class="panel-heading">
-          <div>
-            <p class="eyebrow">MESSAGE EXPLORER</p>
-            <h2 id="log-title">System logs</h2>
-            <p class="text-secondary mb-0">Review recent messages and follow new activity.</p>
+      <section>
+        <form id="filters">
+          <div class="bar">
+            <input
+              class="form-control"
+              name="q"
+              type="search"
+              placeholder="Search messages…"
+              aria-label="Search messages"
+            />
+            <select name="minutes" aria-label="Time range">
+              <option value="">All time</option>
+              <option value="15">15 minutes</option>
+              <option value="60">1 hour</option>
+              <option value="1440">24 hours</option>
+            </select>
+            <button class="run">Search</button><button type="reset">Reset</button>
           </div>
-          <div class="stream-status" role="status" data-stream-status>
-            <span class="status-dot"></span><span data-status-text>Connecting</span>
-          </div>
+          <details id="more">
+            <summary>Filters &amp; saved searches</summary>
+            <div class="bar">
+              <button type="button" id="errors">Errors and worse</button
+              ><button type="button" id="warnings">Warnings and worse</button>
+            </div>
+            <div id="levels"></div>
+            <div class="fields">
+              <label>Host<input name="hostname" /></label
+              ><label>Application<input name="application" /></label
+              ><label>Source IP<input name="remote_address" /></label
+              ><label>Facility<input name="facility" type="number" min="0" max="23" /></label>
+              <label
+                >Transport<select name="transport">
+                  <option value="">Any</option>
+                  <option>udp</option>
+                  <option>tcp</option>
+                </select></label
+              >
+              <label>Exclude<input name="exclude" /></label
+              ><label>From<input type="datetime-local" step="0.001" name="from" /></label
+              ><label>Until<input type="datetime-local" step="0.001" name="until" /></label>
+            </div>
+            <div class="bar">
+              <select id="saved" aria-label="Saved searches">
+                <option value="">Saved searches</option></select
+              ><button type="button" id="save">Save search</button
+              ><button type="button" id="remove">Delete</button>
+            </div>
+          </details>
+        </form>
+        <details open id="activity">
+          <summary>Activity · loaded messages</summary>
+          <div id="chart"></div>
+          <div id="range"></div>
+        </details>
+        <div class="bar tools">
+          <strong data-count>0 messages</strong><span id="rate"></span
+          ><button id="export">Export JSON</button>
+          <details id="view">
+            <summary>View</summary>
+            <div>
+              <label><input type="checkbox" id="fold" /> Group repeats</label
+              ><label><input type="checkbox" id="compact" /> Compact</label
+              ><label>Text size<input type="range" min="11" max="18" value="13" id="size" /></label>
+            </div>
+          </details>
         </div>
-        <div class="log-columns" aria-hidden="true">
-          <span>Received</span><span>Source</span><span>Message</span>
+        <div class="grid columns">
+          <span>Event time</span><span>Severity</span><span>Host</span><span>Application</span
+          ><span>Message</span>
         </div>
-        <div
-          class="log-viewport"
-          tabindex="0"
-          role="region"
-          aria-label="Syslog messages"
-          data-viewport
-        >
-          <div class="history-status" data-history-status role="status">Loading messages.</div>
-          <div data-rows role="log" aria-live="off"></div>
+        <div data-history-status role="status"></div>
+        <div data-viewport tabindex="0" role="region" aria-label="Messages">
+          <div data-rows></div>
         </div>
-        <div class="panel-footer">
-          <span data-count>0 messages</span>
-          <button class="btn btn-sm btn-outline-secondary" type="button" data-bottom>
-            <span data-icon="down" aria-hidden="true"></span> Jump to latest
-          </button>
-        </div>
+        <button data-bottom>
+          <span data-icon="down"></span><span id="jump">Jump to latest</span>
+        </button>
       </section>
     </main>
+    <dialog>
+      <header>
+        <h2>Message details</h2>
+        <button id="close">Close</button>
+      </header>
+      <div id="metadata"></div>
+      <div class="bar">
+        <button id="format">Original layout</button><button id="copy">Copy message</button>
+      </div>
+      <div id="payload"></div>
+    </dialog>
     <script type="module" src="/client.js"></script>
   </body>
 </html>

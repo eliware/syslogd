@@ -1,111 +1,148 @@
-export default function startDashboard(document, browser) {
-  const viewport = document.querySelector("[data-viewport]");
-  if (!viewport) return;
-  const rows = document.querySelector("[data-rows]");
-  const historyStatus = document.querySelector("[data-history-status]");
-  const streamStatus = document.querySelector("[data-stream-status]");
-  const statusText = document.querySelector("[data-status-text]");
-  const count = document.querySelector("[data-count]");
+import createView from "./view.mjs";
+import filters from "./filters.mjs";
+import timeline from "./timeline.mjs";
+import levels from "./levels.mjs";
+export default function startDashboard(doc, win) {
+  const get = (id) => doc.getElementById(id);
+  const status = doc.querySelector("[data-status-text]");
+  const note = doc.querySelector("[data-history-status]");
+  const controls = filters(doc, win, levels, run);
+  const chart = timeline(doc, controls.range);
+  const { viewport, paint, update } = createView(doc, win, levels, controls.select);
+  let rows = [],
+    params,
+    previous,
+    stream,
+    loading,
+    paused = false,
+    unread = 0,
+    version = 0,
+    last,
+    frame,
+    rate = 0;
   const seen = new Set();
-  let previous;
-  let loading = false;
-
-  function updateCount() {
-    count.textContent = `${seen.size} messages`;
+  function bottom() {
+    return viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 2;
   }
-
-  function atBottom() {
-    return viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight <= 24;
-  }
-
-  function addRows(messages, prepend) {
-    const fragment = document.createDocumentFragment();
-    for (const message of messages) {
-      if (seen.has(message.cursor)) continue;
-      seen.add(message.cursor);
-      const row = document.createElement("div");
-      row.className = "log-row";
-      for (const [className, value] of [
-        ["log-time", new Date(message.received_at).toLocaleString()],
-        ["log-source", `${message.remote_address} · ${message.transport.toUpperCase()}`],
-        ["log-message", message.raw_line],
-      ]) {
-        const cell = document.createElement("span");
-        cell.className = className;
-        cell.textContent = value;
-        row.append(cell);
-      }
-      fragment.append(row);
-    }
-    if (prepend) rows.prepend(fragment);
-    else rows.append(fragment);
-    updateCount();
-  }
-
-  async function loadPrevious() {
-    if (!previous || loading) return;
-    loading = true;
-    historyStatus.textContent = "Loading earlier messages.";
-    try {
-      const response = await browser.fetch(`/api/logs?before=${encodeURIComponent(previous)}`);
-      if (!response.ok) throw new Error("History unavailable");
-      const page = await response.json();
-      const height = viewport.scrollHeight;
-      const top = viewport.scrollTop;
-      addRows(page.rows, true);
-      previous = page.previous;
-      viewport.scrollTop = top + viewport.scrollHeight - height;
-      historyStatus.textContent = previous ? "" : "Beginning of history.";
-    } catch {
-      historyStatus.textContent = "Could not load earlier messages. Return to the top to retry.";
-    } finally {
-      loading = false;
-    }
-  }
-
-  async function start() {
-    try {
-      const response = await browser.fetch("/api/logs");
-      if (response.status === 401) {
-        browser.location.assign("/auth/login");
-        return;
-      }
-      if (!response.ok) throw new Error("History unavailable");
-      const page = await response.json();
-      addRows(page.rows, false);
-      previous = page.previous;
-      historyStatus.textContent = page.rows.length ? "" : "No messages yet.";
-      viewport.scrollTop = viewport.scrollHeight;
-      const stream = new browser.EventSource(
-        `/api/logs/live?cursor=${encodeURIComponent(page.live)}`,
-      );
-      stream.onopen = () => {
-        streamStatus.dataset.connected = "true";
-        statusText.textContent = "Live";
-      };
-      stream.onerror = () => {
-        streamStatus.dataset.connected = "false";
-        statusText.textContent = "Reconnecting";
-        if (stream.readyState === 2) statusText.textContent = "Connection closed. Sign in again.";
-      };
-      stream.onmessage = (event) => {
-        const follow = atBottom();
-        addRows([JSON.parse(event.data)], false);
-        if (!previous && seen.size === 1) historyStatus.textContent = "";
-        if (follow) viewport.scrollTop = viewport.scrollHeight;
-      };
-      browser.addEventListener("pagehide", () => stream.close(), { once: true });
-    } catch {
-      historyStatus.textContent = "Could not load messages. Refresh to retry.";
-      statusText.textContent = "Offline";
-    }
-  }
-
-  viewport.addEventListener("scroll", () => {
-    if (viewport.scrollTop <= 1) void loadPrevious();
-  });
-  document.querySelector("[data-bottom]").addEventListener("click", () => {
+  function jump() {
+    unread = 0;
+    get("jump").textContent = "Jump to latest";
     viewport.scrollTop = viewport.scrollHeight;
+    paint();
+  }
+  function render() {
+    update(rows, params.get("q") ?? "");
+    chart(rows, levels);
+    doc.querySelector("[data-count]").textContent = rows.length + " messages";
+    note.textContent = rows.length ? "" : "No matching messages.";
+  }
+  function state(text) {
+    status.textContent = text;
+    doc.querySelector("[data-stream-status]").dataset.connected = String(text === "Live");
+  }
+  function connect() {
+    stream = new win.EventSource("/api/logs/live?" + params + "&cursor=" + last);
+    stream.onopen = () => state("Live");
+    stream.onerror = () => {
+      state("Reconnecting");
+      if (stream.readyState === 2) win.location.assign("/auth/login");
+    };
+    stream.onmessage = (e) => {
+      const row = JSON.parse(e.data);
+      if (seen.has(row.cursor)) return;
+      seen.add(row.cursor);
+      rows.push(row);
+      last = row.cursor;
+      rate++;
+      unread++;
+      if (!frame)
+        frame = win.requestAnimationFrame(() => {
+          frame = 0;
+          const follow = bottom();
+          if (rows.length > 5000 && follow) {
+            for (const old of rows.splice(0, rows.length - 5000)) seen.delete(old.cursor);
+            previous = rows[0].cursor;
+          }
+          render();
+          if (follow) jump();
+          else get("jump").textContent = unread + " new messages";
+        });
+    };
+  }
+  async function load(older) {
+    const current = version;
+    loading = true;
+    try {
+      const response = await win.fetch(
+        "/api/logs?" + params + (older ? "&before=" + previous : ""),
+      );
+      if (response.status === 401) return win.location.assign("/auth/login");
+      if (!response.ok) throw Error();
+      const page = await response.json();
+      if (current !== version) return;
+      const height = viewport.scrollHeight,
+        top = viewport.scrollTop;
+      previous = page.previous;
+      for (const row of page.rows) seen.add(row.cursor);
+      rows.unshift(...page.rows);
+      render();
+      if (older) {
+        viewport.scrollTop = top + viewport.scrollHeight - height;
+        paint();
+      } else {
+        jump();
+        last = page.live;
+        connect();
+      }
+    } catch {
+      if (current === version) note.textContent = "Cannot load messages. Try again.";
+    } finally {
+      if (current === version) loading = false;
+    }
+  }
+  function run(query) {
+    version++;
+    stream?.close();
+    win.cancelAnimationFrame(frame);
+    frame = 0;
+    last = null;
+    rows = [];
+    seen.clear();
+    params = query;
+    paused = false;
+    get("pause").textContent = "Pause";
+    state("Connecting");
+    render();
+    note.textContent = "Loading messages.";
+    return load(false);
+  }
+  viewport.onscroll = () => {
+    paint();
+    if (bottom()) {
+      unread = 0;
+      get("jump").textContent = "Jump to latest";
+    }
+    if (viewport.scrollTop <= 1 && previous && !loading) void load(true);
+  };
+  doc.querySelector("[data-bottom]").onclick = jump;
+  get("pause").onclick = () => {
+    if (!last) return;
+    paused = !paused;
+    get("pause").textContent = paused ? "Resume" : "Pause";
+    if (paused) {
+      stream.close();
+      state("Paused");
+    } else connect();
+  };
+  for (const id of ["fold", "compact", "size"]) get(id).oninput = render;
+  win.addEventListener("resize", render);
+  const tick = win.setInterval(() => {
+    get("rate").textContent = rate + " msg/s";
+    rate = 0;
+  }, 1000);
+  win.addEventListener("pagehide", () => {
+    stream?.close();
+    win.clearInterval(tick);
   });
-  return start();
+  return run(new URLSearchParams());
 }

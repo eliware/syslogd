@@ -4,6 +4,9 @@
 
 ### Added
 
+- Redact credentials before storage and separate new daily tables from older data.
+- Add severity colors, filters, a timeline, JSON details, and export controls.
+
 - Add an EliD dashboard with live logs, history, and responsive layouts.
 - Allow only the configured EliD subject to view logs.
 - Add verified TLS support for remote database connections.

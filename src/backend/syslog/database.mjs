@@ -8,7 +8,10 @@ const tableDefinition = `(
   transport ENUM('tcp', 'udp') NOT NULL,
   remote_address VARCHAR(45) NOT NULL,
   remote_port INT UNSIGNED NULL,
-  raw_line TEXT NOT NULL,
+  raw_line MEDIUMTEXT NOT NULL,
+  severity SMALLINT NOT NULL, facility SMALLINT NOT NULL,
+  event_time TEXT, hostname TEXT, application TEXT, pid TEXT, msgid TEXT, structured MEDIUMTEXT, message MEDIUMTEXT,
+  KEY ix_level (severity, facility), KEY ix_host (hostname(100)), KEY ix_app (application(100)), KEY ix_event (event_time(40)),
   PRIMARY KEY (id),
   KEY ix_received_at (received_at),
   KEY ix_transport_received_at (transport, received_at)
@@ -19,7 +22,7 @@ export default function createSyslogDatabase(config, createPool = mysql.createPo
   const tables = new Set();
 
   async function ensureTable(table) {
-    if (!/^syslog_\d{8}$/.test(table)) throw new Error("Invalid syslog table name");
+    if (!/^syslog_v2_\d{8}$/.test(table)) throw new Error("Invalid syslog table name");
     if (tables.has(table)) return;
     await pool.execute(`CREATE TABLE IF NOT EXISTS \`${table}\` ${tableDefinition}`);
     tables.add(table);
@@ -32,10 +35,16 @@ export default function createSyslogDatabase(config, createPool = mysql.createPo
 
   async function write(table, rows) {
     await ensureTable(table);
-    const values = rows.flatMap((row) => [row.transport, row.address, row.port, row.line]);
-    const placeholders = rows.map(() => "(?, ?, ?, ?)").join(", ");
+    const values = rows.flatMap((row) => [
+      row.transport,
+      row.address,
+      row.port,
+      row.line,
+      ...row.parsed,
+    ]);
+    const placeholders = rows.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
     await pool.execute(
-      `INSERT INTO \`${table}\` (transport, remote_address, remote_port, raw_line) VALUES ${placeholders}`,
+      `INSERT INTO \`${table}\` (transport, remote_address, remote_port, raw_line, severity, facility, event_time, hostname, application, pid, msgid, structured, message) VALUES ${placeholders}`,
       values,
     );
   }

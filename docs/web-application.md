@@ -54,11 +54,17 @@ Run `mariadb < schema.sql` with an administrative account to create the default 
 If you use a different database name, create that database before startup.
 Set `MYSQL_PASSWORD` to the account password when the account requires one.
 
-The collector buffers messages and writes batches to tables named `syslog_YYYYMMDD`.
+The collector buffers messages and writes batches to tables named `syslog_v2_YYYYMMDD`.
 The app uses its local date to select the table.
 The collector retries failed writes and limits its queue to 10,000 messages.
 The collector drops messages if the queue is full or the message has more than 65,535 bytes.
-The database stores a maximum of 65,535 bytes for each message.
+
+The collector uses `@eliware/common` to redact known credentials before it queues each message.
+It stores only the result, with parsed fields. Retries use the same record.
+Pattern matching can miss secrets. Give access only to trusted operators.
+
+The dashboard omits older tables named `syslog_YYYYMMDD` because they can contain credentials.
+The collector keeps existing tables.
 
 The `/health` route confirms that the web server accepts requests.
 The `/ready` route returns HTTP 503 if the database or a collector listener is unavailable.
@@ -88,6 +94,13 @@ After sign-in, it displays the latest 100 messages and scrolls to the newest mes
 The live stream appends new messages and follows them when the reader is near the newest message.
 Scroll to the top to load the previous 100 messages.
 Use **Jump to latest** to return to the newest messages.
+
+Use the filters to select severity, host, application, source, `facility`, transport, text, and receipt time.
+The chart and JSON export cover loaded records. Select a time interval on the chart to narrow the results.
+Select a message for formatted JSON or the stored line. Select a field to copy its value.
+
+The browser stores saved filters locally. Do not save sensitive terms.
+Pause the stream to inspect history. Continue to retrieve later records.
 
 Sessions live in server memory and expire after at most one hour.
 Stopping the server ends active sessions.

@@ -1,0 +1,20 @@
+import { expect, jest, test } from "@jest/globals";
+import create from "../../src/frontend/details.mjs";
+import dom from "../../test-fixtures/dom.mjs";
+test("renders JSON and plain text safely", () => {
+  const { doc, win, row, get } = dom();
+  const dialog = doc.querySelector("dialog");
+  dialog.showModal = jest.fn();
+  dialog.close = jest.fn();
+  win.navigator.clipboard = { writeText: jest.fn() };
+  const show = create(doc, win);
+  show(row);
+  get("copy").click();
+  get("metadata").firstChild.click();
+  show({ ...row, message: '{"items":[1,"x",null]}' });
+  expect(get("payload").textContent).toContain("items");
+  get("format").click();
+  get("copy").click();
+  get("close").click();
+  expect(win.navigator.clipboard.writeText).toHaveBeenCalledWith("hello");
+});

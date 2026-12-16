@@ -1,3 +1,4 @@
+import ingest from "./ingest.mjs";
 import createSyslogListeners from "./listeners.mjs";
 import getTableName from "./table-name.mjs";
 
@@ -26,7 +27,7 @@ export default function createSyslogCollector({
         log.error("Syslog buffer is full");
         return;
       }
-      queue.push({ ...message, table: getTableName(now()) });
+      queue.push({ ...message, ...ingest(message.line), table: getTableName(now()) });
     },
   });
 
@@ -40,9 +41,9 @@ export default function createSyslogCollector({
     pending = Promise.resolve()
       .then(() => database.write(table, rows))
       .then(() => true)
-      .catch((error) => {
+      .catch(() => {
         queue.unshift(...rows);
-        log.error("Syslog batch failed", { error: error.message });
+        log.error("Syslog batch failed");
         return false;
       })
       .finally(() => {

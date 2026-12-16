@@ -3,7 +3,7 @@ import installOfflineShell from "../../../src/frontend/service/worker.mjs";
 
 function createScope() {
   const listeners = new Map();
-  const cacheNames = new Set(["syslogd-shell-v0", "syslogd-shell-v2", "another-app-offline-cache"]);
+  const cacheNames = new Set(["syslogd-shell-v0", "syslogd-shell-v3", "another-app-offline-cache"]);
   const cache = {
     addAll: jest.fn().mockResolvedValue(undefined),
     put: jest.fn(),
@@ -37,7 +37,7 @@ test("installs and activates the cached app shell", async () => {
   const installEvent = createEvent();
   scope.listeners.get("install")(installEvent);
   await installEvent.waitUntil.mock.calls[0][0];
-  expect(scope.caches.open).toHaveBeenCalledWith("syslogd-shell-v2");
+  expect(scope.caches.open).toHaveBeenCalledWith("syslogd-shell-v3");
   expect(scope.caches.shell.addAll).toHaveBeenCalledWith([
     "/bootstrap.min.css",
     "/client.js",
@@ -52,7 +52,7 @@ test("installs and activates the cached app shell", async () => {
   await activateEvent.waitUntil.mock.calls[0][0];
   expect(scope.caches.delete).toHaveBeenCalledWith("syslogd-shell-v0");
   await expect(scope.caches.keys()).resolves.toEqual([
-    "syslogd-shell-v2",
+    "syslogd-shell-v3",
     "another-app-offline-cache",
   ]);
   expect(scope.clients.claim).toHaveBeenCalled();

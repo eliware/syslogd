@@ -5,8 +5,8 @@ import registerDashboardRoutes from "../../../src/backend/dashboard/routes.mjs";
 import createCursorCodec from "../../../src/backend/dashboard/cursor.mjs";
 
 const { encode } = createCursorCodec();
-const cursor = encode("syslog_20261216", "1");
-const next = encode("syslog_20261216", "2");
+const cursor = encode("syslog_v2_20261216", "1");
+const next = encode("syslog_v2_20261216", "2");
 
 function setup() {
   const hooks = new Map();
@@ -82,9 +82,12 @@ test("protects the page and history routes", async () => {
   await history(request({ before: "bad" }), invalid);
   expect(invalid.status).toBe(400);
   await history(request({ before: cursor }), reply());
-  expect(logs.history).toHaveBeenCalledWith({ table: "syslog_20261216", id: "1" });
+  expect(logs.history).toHaveBeenCalledWith(
+    { table: "syslog_v2_20261216", id: "1" },
+    { before: cursor },
+  );
   await history(request(), reply());
-  expect(logs.history).toHaveBeenCalledWith(null);
+  expect(logs.history).toHaveBeenCalledWith(null, {});
   expect(routes.get("/auth/login")[0]).toBe(auth.login);
   expect(routes.get("/auth/callback")[0]).toBe(auth.callback);
   expect(routes.get("/auth/logout")[0]).toBe(auth.logout);
@@ -99,7 +102,7 @@ test("streams new messages and closes on shutdown", async () => {
   expect(invalid.status).toBe(400);
   const response = reply();
   live(request({ cursor }, { "last-event-id": cursor }), response);
-  logs.after.mockResolvedValueOnce([{ cursor: next, raw_line: "message" }]);
+  logs.after.mockResolvedValueOnce(Array(100).fill({ cursor: next, raw_line: "message" }));
   await jest.advanceTimersByTimeAsync(2000);
   expect(response.raw.write).toHaveBeenCalledWith(expect.stringContaining("message"));
   await jest.advanceTimersByTimeAsync(2000);

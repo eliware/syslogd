@@ -13,5 +13,5 @@ export default function renderHome(document) {
     svg.append(path);
     element.append(svg);
   }
-  return startDashboard(document, document.defaultView);
+  if (document.defaultView) return startDashboard(document, document.defaultView);
 }

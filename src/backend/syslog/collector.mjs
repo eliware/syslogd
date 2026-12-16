@@ -37,12 +37,19 @@ export default function createSyslogCollector({
     const table = queue[0].table;
     const firstOther = queue.findIndex((row) => row.table !== table);
     const size = Math.min(500, firstOther < 0 ? queue.length : firstOther);
-    const rows = queue.splice(0, size);
+    const rows = queue.slice(0, size);
     pending = Promise.resolve()
       .then(() => database.write(table, rows))
-      .then(() => true)
-      .catch(() => {
-        queue.unshift(...rows);
+      .then((written) => {
+        queue.splice(0, written);
+        return true;
+      })
+      .catch((error) => {
+        if (error.code === "ROW_REJECTED") {
+          queue.shift();
+          log.error("Syslog row exceeds database limits");
+          return true;
+        }
         log.error("Syslog batch failed");
         return false;
       })

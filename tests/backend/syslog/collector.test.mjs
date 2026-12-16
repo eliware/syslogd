@@ -3,7 +3,7 @@ import createSyslogCollector from "../../../src/backend/syslog/collector.mjs";
 
 function createFixture() {
   const listeners = { start: jest.fn(), stop: jest.fn(), isReady: jest.fn(() => true) };
-  const database = { write: jest.fn().mockResolvedValue(undefined) };
+  const database = { write: jest.fn(async (_table, rows) => rows.length) };
   const log = { error: jest.fn() };
   let onMessage;
   let tick;
@@ -53,7 +53,7 @@ test("retries a failed batch and rejects shutdown if the database remains unavai
   fixture.send('{"password":"sentinel-123"}');
   await expect(fixture.collector.stop()).rejects.toThrow("Unable to flush syslog messages");
   expect(fixture.log.error).toHaveBeenCalled();
-  fixture.database.write.mockResolvedValue(undefined);
+  fixture.database.write.mockImplementation(async (_table, rows) => rows.length);
   await fixture.collector.stop();
   const attempts = fixture.database.write.mock.calls;
   expect(attempts[0][1][0]).toBe(attempts[1][1][0]);
@@ -80,7 +80,7 @@ test("constructs the default listener and timer without starting them", () => {
 
 test("separates messages received on different dates", async () => {
   let receive;
-  const database = { write: jest.fn().mockResolvedValue(undefined) };
+  const database = { write: jest.fn(async (_table, rows) => rows.length) };
   const dates = [new Date(2026, 0, 2), new Date(2026, 0, 3)];
   const collector = createSyslogCollector({
     database,
@@ -106,7 +106,7 @@ test("separates messages received on different dates", async () => {
 
 test("uses the local clock by default", async () => {
   let receive;
-  const database = { write: jest.fn().mockResolvedValue(undefined) };
+  const database = { write: jest.fn(async (_table, rows) => rows.length) };
   const collector = createSyslogCollector({
     database,
     port: 1514,
@@ -122,4 +122,25 @@ test("uses the local clock by default", async () => {
   receive({ line: "message" });
   await collector.stop();
   expect(database.write.mock.calls[0][0]).toMatch(/^syslog_v2_\d{8}$/);
+});
+
+test("retains partial progress and skips rejected rows before retrying", async () => {
+  const fixture = createFixture();
+  const saved = [];
+  let failed = false;
+  fixture.database.write.mockImplementation(async (_table, rows) => {
+    if (rows[0].line === "oversized") throw Object.assign(new Error(), { code: "ROW_REJECTED" });
+    if (rows[0].line === "second" && !failed) {
+      failed = true;
+      throw new Error("temporary");
+    }
+    saved.push(rows[0].line);
+    return 1;
+  });
+  await fixture.collector.start();
+  for (const line of ["first", "oversized", "second", "third"]) fixture.send(line);
+  await expect(fixture.collector.stop()).rejects.toThrow("Unable to flush");
+  await fixture.collector.stop();
+  expect(saved).toEqual(["first", "second", "third"]);
+  expect(fixture.log.error).toHaveBeenCalledWith("Syslog row exceeds database limits");
 });

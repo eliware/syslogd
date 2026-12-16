@@ -59,6 +59,8 @@ The collector buffers messages and writes batches to tables named `syslog_v2_YYY
 The app uses its local date to select the table.
 The collector retries failed writes and limits its queue to 10,000 messages.
 The collector drops messages if the queue is full or the message has more than 65,535 bytes.
+The writer limits each batch by the database packet limit and the number of encoded bytes.
+If the database rejects an individual row, the collector logs the error and continues with later rows.
 
 TCP accepts newline-delimited messages and octet-counted frames.
 An octet-counted frame starts with its byte length and the byte `0x20`.

@@ -6,6 +6,7 @@
 
 - Collect TCP and UDP syslog messages with support for octet-counted TCP frames.
 - Store parsed messages in daily MariaDB tables.
+- Bound database writes by encoded bytes and continue after rejected rows.
 - Redact known credentials before storage with `@eliware/common`.
 - Provide a responsive EliD dashboard with live messages and earlier records.
 - Add severity colors, filters, a timeline, JSON details, and export controls.

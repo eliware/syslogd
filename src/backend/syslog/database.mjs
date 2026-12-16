@@ -1,6 +1,7 @@
 import createLogReader from "../dashboard/log-reader.mjs";
 import mysql from "mysql2/promise";
 import getTableName from "./table-name.mjs";
+import planSyslogWrite from "./write-plan.mjs";
 
 const tableDefinition = `(
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -20,6 +21,20 @@ const tableDefinition = `(
 export default function createSyslogDatabase(config, createPool = mysql.createPool) {
   const pool = createPool({ ...config, connectionLimit: 4, charset: "utf8mb4" });
   const tables = new Set();
+  let packetLimit;
+
+  async function getPacketLimit() {
+    if (!packetLimit) {
+      packetLimit = pool.query("SELECT @@max_allowed_packet AS packetLimit").then(
+        ([rows]) => Math.min(Number(rows[0].packetLimit), 1024 * 1024),
+        (error) => {
+          packetLimit = undefined;
+          throw error;
+        },
+      );
+    }
+    return packetLimit;
+  }
 
   async function ensureTable(table) {
     if (!/^syslog_v2_\d{8}$/.test(table)) throw new Error("Invalid syslog table name");
@@ -35,18 +50,34 @@ export default function createSyslogDatabase(config, createPool = mysql.createPo
 
   async function write(table, rows) {
     await ensureTable(table);
-    const values = rows.flatMap((row) => [
-      row.transport,
-      row.address,
-      row.port,
-      row.line,
-      ...row.parsed,
-    ]);
-    const placeholders = rows.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
-    await pool.execute(
-      `INSERT INTO \`${table}\` (transport, remote_address, remote_port, raw_line, severity, facility, event_time, hostname, application, pid, msgid, structured, message) VALUES ${placeholders}`,
-      values,
-    );
+    const limit = await getPacketLimit();
+    let plan = planSyslogWrite(table, rows, limit);
+    while (true) {
+      if (!plan.count) {
+        throw Object.assign(new Error("Syslog row exceeds the packet limit"), {
+          code: "ROW_REJECTED",
+        });
+      }
+      try {
+        await pool.execute(plan.sql, plan.values);
+        return plan.count;
+      } catch (error) {
+        if (
+          ![
+            "ER_NET_PACKET_TOO_LARGE",
+            "ER_DATA_TOO_LONG",
+            "ER_WARN_DATA_OUT_OF_RANGE",
+            "ER_TRUNCATED_WRONG_VALUE_FOR_FIELD",
+          ].includes(error.code)
+        ) {
+          throw error;
+        }
+        if (plan.count === 1) {
+          throw Object.assign(new Error("Syslog row was rejected"), { code: "ROW_REJECTED" });
+        }
+        plan = planSyslogWrite(table, rows.slice(0, Math.floor(plan.count / 2)), limit);
+      }
+    }
   }
 
   return { check, write, logs: createLogReader(pool), close: () => pool.end() };

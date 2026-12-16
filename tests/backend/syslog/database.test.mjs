@@ -2,7 +2,11 @@ import { expect, jest, test } from "@jest/globals";
 import createSyslogDatabase from "../../../src/backend/syslog/database.mjs";
 
 test("checks the connection and writes parameterized batches to daily tables", async () => {
-  const pool = { query: jest.fn(), execute: jest.fn(), end: jest.fn() };
+  const pool = {
+    query: jest.fn().mockResolvedValue([[{ packetLimit: 1048576 }]]),
+    execute: jest.fn(),
+    end: jest.fn(),
+  };
   const createPool = jest.fn(() => pool);
   const database = createSyslogDatabase({ database: "syslog" }, createPool);
   expect(createPool).toHaveBeenCalledWith({
@@ -38,4 +42,57 @@ test("checks the connection and writes parameterized batches to daily tables", a
 test("creates a lazy pool with the default factory", async () => {
   const database = createSyslogDatabase({ host: "localhost" });
   await database.close();
+});
+
+test("splits rejected packets and returns only the committed prefix", async () => {
+  const pool = {
+    query: jest.fn().mockResolvedValue([[{ packetLimit: 2000 }]]),
+    execute: jest.fn().mockResolvedValue(undefined),
+  };
+  const database = createSyslogDatabase({}, () => pool);
+  const rows = Array.from({ length: 4 }, () => ({
+    transport: "udp",
+    address: "127.0.0.1",
+    port: 1234,
+    line: "😀".repeat(50),
+    parsed: Array(9).fill(null),
+  }));
+  pool.execute
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(Object.assign(new Error(), { code: "ER_DATA_TOO_LONG" }));
+  const count = await database.write("syslog_v2_20260102", rows);
+  expect(count).toBeGreaterThan(0);
+  expect(count).toBeLessThan(4);
+  expect(pool.execute.mock.calls.at(-1)[1]).toHaveLength(count * 13);
+  expect(pool.query).toHaveBeenCalledWith("SELECT @@max_allowed_packet AS packetLimit");
+});
+
+test("rejects oversized rows and propagates transient failures", async () => {
+  const pool = {
+    query: jest
+      .fn()
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue([[{ packetLimit: 600 }]]),
+    execute: jest.fn().mockResolvedValue(undefined),
+  };
+  const database = createSyslogDatabase({}, () => pool);
+  const row = {
+    transport: "udp",
+    address: "local",
+    port: 1,
+    line: "😀".repeat(500),
+    parsed: Array(9).fill(null),
+  };
+  await expect(database.write("syslog_v2_20260102", [row])).rejects.toThrow("offline");
+  await expect(database.write("syslog_v2_20260102", [row])).rejects.toMatchObject({
+    code: "ROW_REJECTED",
+  });
+  row.line = "small";
+  pool.execute.mockRejectedValueOnce(Object.assign(new Error(), { code: "ER_DATA_TOO_LONG" }));
+  await expect(database.write("syslog_v2_20260102", [row])).rejects.toMatchObject({
+    code: "ROW_REJECTED",
+  });
+  pool.execute.mockRejectedValueOnce(new Error("temporary"));
+  await expect(database.write("syslog_v2_20260102", [row])).rejects.toThrow("temporary");
+  expect(await database.write("syslog_v2_20260102", [row])).toBe(1);
 });

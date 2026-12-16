@@ -9,6 +9,8 @@ test("assembles the production application dependencies", () => {
     createLogger,
     registerHandlers,
     registerSignals,
+    createDatabase: expect.any(Function),
+    createCollector: expect.any(Function),
     ...applicationDependencies,
     resolve: expect.any(Function),
   });

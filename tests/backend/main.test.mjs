@@ -3,6 +3,7 @@ import startWebApplication from "../../src/backend/main.mjs";
 import validateApplicationConfig from "../../src/backend/config/validation.mjs";
 
 function dependencies(configuration = { tcpEndpoint: 1090, logLevel: "info" }) {
+  configuration = { ...configuration, collector: { port: 514, database: {} } };
   const server = {
     listen: jest.fn().mockResolvedValue(undefined),
     close: jest.fn().mockResolvedValue(undefined),
@@ -10,6 +11,12 @@ function dependencies(configuration = { tcpEndpoint: 1090, logLevel: "info" }) {
   const log = { info: jest.fn() };
   const signals = {};
   const shutdown = jest.fn();
+  const database = { check: jest.fn().mockResolvedValue(undefined), close: jest.fn() };
+  const collector = {
+    start: jest.fn().mockResolvedValue(undefined),
+    stop: jest.fn(),
+    isReady: jest.fn(() => true),
+  };
   const removeSignalHandlers = jest.fn();
   let readiness;
   let initialReadiness;
@@ -18,6 +25,8 @@ function dependencies(configuration = { tcpEndpoint: 1090, logLevel: "info" }) {
     log,
     signals,
     shutdown,
+    database,
+    collector,
     removeSignalHandlers,
     get readiness() {
       return readiness;
@@ -35,6 +44,8 @@ function dependencies(configuration = { tcpEndpoint: 1090, logLevel: "info" }) {
         return { removeHandlers: removeSignalHandlers };
       }),
       createServer: jest.fn(() => server),
+      createDatabase: jest.fn(() => database),
+      createCollector: jest.fn(() => collector),
       validateAssetRoots: jest.fn(),
       registerWebRoutes: jest.fn(),
       registerNotFoundHandler: jest.fn(),
@@ -56,7 +67,11 @@ test.each([
   const deps = dependencies({ tcpEndpoint, logLevel: "info" });
   await expect(startWebApplication(deps.values)).resolves.toBe(deps.server);
   expect(deps.values.loadConfig).toHaveBeenCalledTimes(1);
-  expect(deps.values.validateConfig).toHaveBeenCalledWith({ tcpEndpoint, logLevel: "info" });
+  expect(deps.values.validateConfig).toHaveBeenCalledWith({
+    tcpEndpoint,
+    logLevel: "info",
+    collector: { port: 514, database: {} },
+  });
   expect(deps.values.createServer).toHaveBeenCalledTimes(1);
   expect(deps.values.createServer.mock.calls[0]).toEqual([]);
   expect(deps.values.validateAssetRoots).toHaveBeenCalledWith({
@@ -79,8 +94,12 @@ test.each([
   expect(deps.initialReadiness).toBe(false);
   expect(deps.values.createShutdownHook).toHaveBeenCalledWith({
     server: deps.server,
+    collector: deps.collector,
+    database: deps.database,
+    readiness: deps.readiness,
     log: deps.log,
   });
+  expect(deps.collector.start).toHaveBeenCalledTimes(1);
   expect(deps.server.listen).toHaveBeenCalledWith({ port: tcpEndpoint, host: "0.0.0.0" });
   expect(deps.readiness.ready).toBe(true);
   expect(typeof deps.signals.shutdownHook).toBe("function");

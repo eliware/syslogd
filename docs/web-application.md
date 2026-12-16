@@ -38,6 +38,30 @@ Copy `.env.example` to `.env`, then uncomment or edit its values.
 | `PORT`      | No       | `1090`  | An integer from `1` through `65535`.                             |
 | `LOG_LEVEL` | No       | `info`  | `error`, `warn`, `info`, `http`, `verbose`, `debug`, or `silly`. |
 
+| Name             | Default     | Purpose                     |
+| ---------------- | ----------- | --------------------------- |
+| `SYSLOG_PORT`    | `514`       | TCP and UDP collector port. |
+| `MYSQL_HOSTNAME` | `localhost` | MariaDB server address.     |
+| `MYSQL_PORT`     | `3306`      | MariaDB server port.        |
+| `MYSQL_USERNAME` | `syslog`    | MariaDB account name.       |
+| `MYSQL_PASSWORD` | Empty       | MariaDB account password.   |
+| `MYSQL_DATABASE` | `syslog`    | Database name.              |
+
+Use an account with `CREATE` and `INSERT` privileges on the database.
+Run `mariadb < schema.sql` with an administrative account to create the default database.
+If you use a different database name, create that database before startup.
+Set `MYSQL_PASSWORD` to the account password when the account requires one.
+
+The collector buffers messages and writes batches to tables named `syslog_YYYYMMDD`.
+The app uses its local date to select the table.
+The collector retries failed writes and limits its queue to 10,000 messages.
+The collector drops messages if the queue is full or the message has more than 65,535 bytes.
+The database stores a maximum of 65,535 bytes for each message.
+
+The `/health` route confirms that the web server accepts requests.
+The `/ready` route returns HTTP 503 if the database or a collector listener is unavailable.
+The route checks the database connection and creates the current daily table when needed.
+
 The server rejects an invalid `PORT` value before it opens a connection.
 The server rejects an unsupported `LOG_LEVEL` value before it opens a connection.
 The `LOG_LEVEL` value sets the minimum level for application log messages.
@@ -65,12 +89,12 @@ The server serves the app page, built browser files, public assets, API example,
 | `GET`  | `/screenshots/syslogd-desktop.png` | Serves the desktop preview.                              |
 | `GET`  | `/screenshots/syslogd-mobile.png`  | Serves the mobile preview.                               |
 | `GET`  | `/health`                          | Returns HTTP 503 during startup, then `{"status":"ok"}`. |
-| `GET`  | `/ready`                           | Returns HTTP 503 during startup, then HTTP 200.          |
+| `GET`  | `/ready`                           | Returns HTTP 200 after the database and listener checks. |
 | `POST` | `/api/examples/:exampleId`         | Validates and returns an API example.                    |
 
 Unsupported methods on page and asset routes return HTTP 405.
 Unknown paths return HTTP 404.
-`/health` returns HTTP 503 during startup, then confirms that the server responds. `/ready` returns HTTP 503 until startup completes.
+`/health` confirms that the web server responds. `/ready` returns HTTP 503 when a dependency is unavailable.
 
 The API example accepts a lowercase letter, digit, or hyphen in `exampleId`.
 The ID must contain between 1 and 40 characters.

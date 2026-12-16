@@ -26,7 +26,7 @@ test("returns not ready from `/ready` until the application starts listening", a
 
 test("returns not ready until the application starts listening", async () => {
   server = Fastify({ logger: false });
-  const readiness = { ready: false };
+  const readiness = { ready: false, check: async () => readiness.ready };
   registerStatusRoutes(server, readiness);
 
   const starting = await server.inject({ method: "GET", url: "/ready" });

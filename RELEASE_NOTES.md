@@ -10,3 +10,9 @@
 - Add a browser asset build, install metadata, offline support, and preview images.
 - Add Docker and Compose files that use port 1090 by default.
 - Add repository guidance, focused tests, and Eliware Test 19.0.0 validation.
+
+### Changed
+
+- Run the TCP and UDP syslog collector alongside the web server.
+- Require a database connection and active collector listeners for readiness.
+- Add the MariaDB schema and daily table creation.

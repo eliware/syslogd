@@ -27,7 +27,8 @@ Collects raw syslog messages through TCP and UDP and stores them in daily MySQL 
 ## Features
 
 Run the syslogd web application on port `1090`.
-The site describes TCP and UDP collection and daily MySQL storage.
+The collector receives TCP and UDP messages on port `514` by default.
+It stores raw messages in daily MariaDB tables.
 Read the [web application guide](docs/README.md) for setup and operation details.
 
 The package keywords are `log-collector`, `mysql`, `nodejs`, `syslog`, `system-service`, `tcp`, and `udp`.
@@ -63,6 +64,10 @@ Keep credentials, private data, and runtime state out of Git. Store secret value
 ## Configuration
 
 Set `PORT` to set the server port. It defaults to `1090` and accepts integers from `1` through `65535`. Set `LOG_LEVEL` to control application log output. It defaults to `info` and accepts `error`, `warn`, `info`, `http`, `verbose`, `debug`, or `silly`. Startup rejects an invalid `PORT` value before it opens a connection. Startup rejects other `LOG_LEVEL` values.
+
+Set `SYSLOG_PORT` to change the collector port.
+Set the `MYSQL_` values for your MariaDB server. See the [configuration guide](docs/web-application.md#configuration) for details.
+Initialize the database with `schema.sql` before starting the app.
 
 ## Routes
 

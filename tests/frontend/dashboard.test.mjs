@@ -38,6 +38,22 @@ function setup() {
     tick: () => tick(),
   };
 }
+
+test("loads earlier messages using the history button", async () => {
+  const { doc, browser, get, page } = setup();
+  browser.fetch.mockResolvedValueOnce(page).mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({ rows: [], previous: null }),
+  });
+  await start(doc, browser);
+  expect(get("older").hidden).toBe(false);
+  get("older").click();
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(browser.fetch.mock.calls[1][0]).toContain("before=prev");
+  expect(get("older").hidden).toBe(true);
+  get("older").click();
+});
 test("streams, pauses, paginates and bounds live history", async () => {
   const { doc, win, browser, row, get, page, stream, paint, tick } = setup();
   browser.fetch.mockResolvedValue(page);

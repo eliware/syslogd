@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import createDashboardAuth from "./auth.mjs";
 import createCursorCodec from "./cursor.mjs";
+import buildFilter from "./filter.mjs";
 
 export default function registerDashboardRoutes(
   server,
@@ -58,6 +59,7 @@ export default function registerDashboardRoutes(
     });
     response.write(": connected\n\n");
     let current = cursor;
+    const filtered = Boolean(buildFilter(request.query).sql);
     let timer;
     let closed = false;
 
@@ -72,12 +74,21 @@ export default function registerDashboardRoutes(
     async function poll() {
       if (!canRead(request)) return close();
       try {
+        const watermark = filtered ? await database.logs.latest() : null;
         const rows = await database.logs.after(current, request.query);
         if (closed) return;
         for (const row of rows) {
           if (!response.write(`id: ${row.cursor}\ndata: ${JSON.stringify(row)}\n\n`))
             return close();
           current = decodeCursor(row.cursor);
+        }
+        if (
+          !rows.length &&
+          watermark &&
+          (watermark.table > current.table ||
+            (watermark.table === current.table && BigInt(watermark.id) > BigInt(current.id)))
+        ) {
+          current = watermark;
         }
         if (!rows.length) response.write(": heartbeat\n\n");
         timer = setTimeout(poll, rows.length === 100 ? 0 : 2000);

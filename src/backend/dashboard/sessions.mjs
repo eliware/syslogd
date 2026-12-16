@@ -1,10 +1,16 @@
 import { randomBytes } from "node:crypto";
 
-export default function createSessionStore({ now = Date.now, lifetime = 3600000 } = {}) {
+export default function createSessionStore({
+  now = Date.now,
+  lifetime = 3600000,
+  evictOldest = false,
+} = {}) {
   const sessions = new Map();
 
   function create(value, duration = lifetime) {
-    if (sessions.size >= 10000) {
+    if (sessions.size >= 10000 && evictOldest) {
+      sessions.delete(sessions.keys().next().value);
+    } else if (sessions.size >= 10000) {
       for (const [key, entry] of sessions) {
         if (entry.expires <= now()) sessions.delete(key);
       }

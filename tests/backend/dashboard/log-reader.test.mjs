@@ -4,6 +4,20 @@ import createCursorCodec from "../../../src/backend/dashboard/cursor.mjs";
 
 const { decode } = createCursorCodec();
 
+test("finds the latest stored identifier across empty daily tables", async () => {
+  const pool = {
+    query: jest
+      .fn()
+      .mockResolvedValueOnce([[{ name: "syslog_v2_20261215" }, { name: "syslog_v2_20261216" }]])
+      .mockResolvedValueOnce([[{ id: null }]])
+      .mockResolvedValueOnce([[{ id: "42" }]]),
+  };
+  const reader = createLogReader(pool);
+  expect(await reader.latest()).toEqual({ table: "syslog_v2_20261215", id: "42" });
+  pool.query.mockResolvedValue([[]]);
+  expect(await reader.latest()).toBeNull();
+});
+
 test("reads across daily tables in both directions", async () => {
   const pool = {
     query: jest

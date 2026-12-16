@@ -10,6 +10,8 @@
 - Add severity colors, filters, a timeline, JSON details, and export controls.
 
 - Add an EliD dashboard with live logs, history, and responsive layouts.
+
+- Add octet-counted TCP messages and a button for earlier dashboard records.
 - Allow only the configured EliD subject to view logs.
 - Add verified TLS support for remote database connections.
 - Add a Fastify server with validated configuration and health and readiness routes.

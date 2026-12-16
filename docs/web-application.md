@@ -59,6 +59,10 @@ The app uses its local date to select the table.
 The collector retries failed writes and limits its queue to 10,000 messages.
 The collector drops messages if the queue is full or the message has more than 65,535 bytes.
 
+TCP accepts newline-delimited messages and octet-counted frames.
+An octet-counted frame starts with its byte length and the byte `0x20`.
+The collector discards oversized TCP frames without storing their contents.
+
 The collector uses `@eliware/common` to redact known credentials before it queues each message.
 It stores only the result, with parsed fields. Retries use the same record.
 Pattern matching can miss secrets. Give access only to trusted operators.
@@ -121,6 +125,7 @@ The dashboard redirects visitors to EliD when they have no session.
 After sign-in, it displays the latest 100 messages and scrolls to the newest message.
 The live stream appends new messages and follows them when the reader is near the newest message.
 Scroll to the top to load the previous 100 messages.
+If grouped records prevent scrolling, select **Load earlier messages**.
 Use **Jump to latest** to return to the newest messages.
 
 Use the filters to select severity, host, application, source, `facility`, transport, text, and receipt time.

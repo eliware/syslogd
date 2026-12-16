@@ -10,16 +10,11 @@ export default function startDashboard(doc, win) {
   const chart = timeline(doc, controls.range);
   const { viewport, paint, update } = createView(doc, win, levels, controls.select);
   let rows = [],
-    params,
-    previous,
-    stream,
-    loading,
     paused = false,
     unread = 0,
     version = 0,
-    last,
-    frame,
     rate = 0;
+  let params, previous, stream, loading, last, frame;
   const seen = new Set();
   function bottom() {
     return viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 2;
@@ -83,6 +78,7 @@ export default function startDashboard(doc, win) {
       const height = viewport.scrollHeight,
         top = viewport.scrollTop;
       previous = page.previous;
+      get("older").hidden = !previous;
       for (const row of page.rows) seen.add(row.cursor);
       rows.unshift(...page.rows);
       render();
@@ -106,6 +102,8 @@ export default function startDashboard(doc, win) {
     win.cancelAnimationFrame(frame);
     frame = 0;
     last = null;
+    previous = null;
+    get("older").hidden = true;
     rows = [];
     seen.clear();
     params = query;
@@ -125,6 +123,9 @@ export default function startDashboard(doc, win) {
     if (viewport.scrollTop <= 1 && previous && !loading) void load(true);
   };
   doc.querySelector("[data-bottom]").onclick = jump;
+  get("older").onclick = () => {
+    if (previous && !loading) void load(true);
+  };
   get("pause").onclick = () => {
     if (!last) return;
     paused = !paused;

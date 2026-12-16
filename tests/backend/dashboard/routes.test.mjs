@@ -25,10 +25,28 @@ function setup() {
   const logs = {
     history: jest.fn().mockResolvedValue({ rows: [] }),
     after: jest.fn().mockResolvedValue([]),
+    latest: jest.fn().mockResolvedValue(null),
   };
   registerDashboardRoutes(server, { logs }, {}, () => auth);
   return { hooks, routes, auth, logs };
 }
+
+test("advances filtered streams past unmatched records without skipping new matches", async () => {
+  jest.useFakeTimers();
+  const { hooks, routes, logs } = setup();
+  logs.latest.mockResolvedValue({ table: "syslog_v2_20261216", id: "2" });
+  const response = reply();
+  routes.get("/api/logs/live")[1](request({ cursor, q: "error" }), response);
+  await jest.advanceTimersByTimeAsync(2000);
+  await jest.advanceTimersByTimeAsync(2000);
+  expect(logs.after.mock.calls[0][0].id).toBe("1");
+  expect(logs.after.mock.calls[1][0].id).toBe("2");
+  expect(logs.latest.mock.invocationCallOrder[0]).toBeLessThan(
+    logs.after.mock.invocationCallOrder[0],
+  );
+  await hooks.get("preClose")();
+  jest.useRealTimers();
+});
 
 function reply() {
   return {

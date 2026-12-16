@@ -44,5 +44,14 @@ export default function createLogReader(pool) {
     };
   }
 
-  return { history, after: (cursor, query) => read(cursor, true, query) };
+  async function latest() {
+    const tables = await listTables();
+    for (const table of tables.reverse()) {
+      const [rows] = await pool.query(`SELECT CAST(MAX(id) AS CHAR) AS id FROM \`${table}\``);
+      if (rows[0]?.id != null) return { table, id: rows[0].id };
+    }
+    return null;
+  }
+
+  return { history, latest, after: (cursor, query) => read(cursor, true, query) };
 }

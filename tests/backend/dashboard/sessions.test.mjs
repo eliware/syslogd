@@ -26,3 +26,11 @@ test("limits the number of active sessions", () => {
   time = 1;
   expect(store.get(store.create("new"))).toBe("new");
 });
+
+test("evicts the oldest pending transaction at capacity", () => {
+  const store = createSessionStore({ evictOldest: true });
+  const first = store.create("first");
+  for (let index = 0; index < 10000; index++) store.create(index);
+  expect(store.get(first)).toBeNull();
+  expect(store.get(store.create("latest"))).toBe("latest");
+});

@@ -30,6 +30,7 @@ export default function createDashboardAuth(environment, clientFactory = createE
   const origin = configured ? new URL(environment.ELID_REDIRECT_URI).origin : null;
   const secure = origin?.startsWith("https:") ? "; Secure" : "";
   const store = createSessionStore();
+  const transactions = createSessionStore({ evictOldest: true });
 
   function setCookie(reply, key, age) {
     reply.header(
@@ -48,7 +49,8 @@ export default function createDashboardAuth(environment, clientFactory = createE
     try {
       const { authorizationUrl, transaction } = await client.createAuthorizationRequest();
       store.consume(readCookie(request));
-      setCookie(reply, store.create({ transaction }, 300000), 300);
+      transactions.consume(readCookie(request));
+      setCookie(reply, transactions.create({ transaction }, 300000), 300);
       return reply.redirect(authorizationUrl);
     } catch {
       return reply.code(503).send("Authentication is unavailable.");
@@ -56,7 +58,7 @@ export default function createDashboardAuth(environment, clientFactory = createE
   }
 
   async function callback(request, reply) {
-    const pending = store.consume(readCookie(request));
+    const pending = transactions.consume(readCookie(request));
     setCookie(reply, "", 0);
     if (!client || !pending?.transaction) return reply.code(401).send("Sign-in expired.");
     try {
@@ -85,6 +87,7 @@ export default function createDashboardAuth(environment, clientFactory = createE
   async function logout(request, reply) {
     if (!origin || request.headers.origin !== origin) return reply.code(403).send("Access denied.");
     const value = store.consume(readCookie(request));
+    transactions.consume(readCookie(request));
     setCookie(reply, "", 0);
     if (value?.refreshToken) {
       try {

@@ -16,9 +16,9 @@ export default async function startDashboardFixture() {
       transport: id % 2 ? "udp" : "tcp",
       remote_address: id % 2 ? "192.0.2.10" : "192.0.2.20",
       raw_line: [
-        "<134>1 2026-12-16T12:00:00Z nas-gateway nginx - - - GET /health 200",
+        "<134>1 2026-12-16T12:00:00Z gateway-01 web - - - GET /health 200",
         "<30>1 2026-12-16T12:00:00Z switch-01 network - - - Interface link up",
-        "<134>1 2026-12-16T12:00:00Z nas-sql mariadb - - - Connection accepted",
+        "<134>1 2026-12-16T12:00:00Z database-01 mariadb - - - Connection accepted",
         "<30>1 2026-12-16T12:00:00Z host-02 systemd - - - Service started",
       ][id % 4],
     };

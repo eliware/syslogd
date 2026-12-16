@@ -2,10 +2,8 @@ services:
   web:
     build:
       context: .
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     environment:
-      MYSQL_HOSTNAME: ${MYSQL_HOSTNAME:-host.docker.internal}
+      MYSQL_HOSTNAME: ${MYSQL_HOSTNAME:-mysql}
       MYSQL_PORT: ${MYSQL_PORT:-3306}
       MYSQL_USERNAME: ${MYSQL_USERNAME:-syslog}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-}

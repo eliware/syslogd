@@ -75,7 +75,7 @@ They do not change the runtime server configuration.
 ## Dashboard
 
 The dashboard requires an EliD confidential client with the `openid` and `profile` scopes.
-Set the client callback to a public URL, such as `https://syslogd.purinton.us/auth/callback`.
+Set the client callback to a public URL, such as `https://syslogd.example.com/auth/callback`.
 Set `ELID_ISSUER` to the issuer URL.
 Set `ELID_CLIENT_ID` and `ELID_CLIENT_SECRET` to the registered client credentials.
 Set `ELID_REDIRECT_URI` to the callback URL.
@@ -93,28 +93,6 @@ Sessions live in server memory and expire after at most one hour.
 Stopping the server ends active sessions.
 Run one app instance unless you add a shared session store.
 The app does not cache dashboard pages or log responses in the browser worker.
-
-### Nginx proxy
-
-Route the public HTTPS hostname to the container port.
-For nginx on the host, use this location in the HTTPS configuration.
-
-```nginx
-location / {
-    proxy_pass http://127.0.0.1:1090;
-    proxy_http_version 1.1;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header Connection "";
-    proxy_buffering off;
-    proxy_read_timeout 1h;
-}
-```
-
-Keep TCP and UDP syslog ports reachable only from trusted senders.
-If nginx runs in a container, use the app address on their shared Docker network.
-Set `MYSQL_HOSTNAME` to a hostname covered by the database certificate when you enable TLS.
-For the Purinton NAS, use `nas-sql.purinton.us` if it resolves from the container.
 
 ## Routes and API example
 

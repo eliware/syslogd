@@ -6,6 +6,7 @@ This guide explains how to install, configure, run, and test the syslogd web app
 
 - [Get started](#get-started)
 - [Configuration](#configuration)
+- [CLI](#cli)
 - [Dashboard](#dashboard)
 - [Routes and API example](#routes-and-api-example)
 - [Browser app and offline behavior](#browser-app-and-offline-behavior)
@@ -91,7 +92,7 @@ The browser requires EliD.
 
 Set `SYSLOGD_API_URL` to the server URL. The default is `http://127.0.0.1:1090`.
 Use HTTPS for remote servers.
-The CLI reads the repository `.env` file or uses `/eliware/syslogd/.env`.
+The CLI reads the repository `.env` file when it exists.
 Set `SYSLOGD_ENV_PATH` to select a different file.
 
 Run `npm link` from the repository to install the command.
@@ -109,6 +110,7 @@ Use `--json` for one JSON object on each line.
 Use `--follow` to receive live messages after the initial results.
 If the stream closes, the command exits with code 1.
 Invalid arguments return code 2.
+The [log API guide](log-api.md) describes the HTTP routes and filters.
 
 ## Dashboard
 

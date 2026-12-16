@@ -6,6 +6,7 @@ This guide explains how to install, configure, run, and test the syslogd web app
 
 - [Get started](#get-started)
 - [Configuration](#configuration)
+- [Dashboard](#dashboard)
 - [Routes and API example](#routes-and-api-example)
 - [Browser app and offline behavior](#browser-app-and-offline-behavior)
 - [Browser validation](#browser-validation)
@@ -47,7 +48,8 @@ Copy `.env.example` to `.env`, then uncomment or edit its values.
 | `MYSQL_PASSWORD` | Empty       | MariaDB account password.   |
 | `MYSQL_DATABASE` | `syslog`    | Database name.              |
 
-Use an account with `CREATE` and `INSERT` privileges on the database.
+Use an account with `CREATE`, `INSERT`, and `SELECT` privileges on the database.
+Set `MYSQL_TLS=true` to verify the database certificate and hostname.
 Run `mariadb < schema.sql` with an administrative account to create the default database.
 If you use a different database name, create that database before startup.
 Set `MYSQL_PASSWORD` to the account password when the account requires one.
@@ -70,13 +72,62 @@ The readiness route returns HTTP 503 until the server starts listening.
 The package version, repository URLs, and release tags are metadata or deployment settings.
 They do not change the runtime server configuration.
 
+## Dashboard
+
+The dashboard requires an EliD confidential client with the `openid` and `profile` scopes.
+Set the client callback to a public URL, such as `https://syslogd.purinton.us/auth/callback`.
+Set `ELID_ISSUER` to the issuer URL.
+Set `ELID_CLIENT_ID` and `ELID_CLIENT_SECRET` to the registered client credentials.
+Set `ELID_REDIRECT_URI` to the callback URL.
+
+Set `ELID_ALLOWED_SUBJECT` to the verified EliD subject that may view logs.
+Keep these values in the server environment or an ignored `.env` file.
+
+The dashboard redirects visitors to EliD when they have no session.
+After sign-in, it displays the latest 100 messages and scrolls to the newest message.
+The live stream appends new messages and follows them when the reader is near the newest message.
+Scroll to the top to load the previous 100 messages.
+Use **Jump to latest** to return to the newest messages.
+
+Sessions live in server memory and expire after at most one hour.
+Stopping the server ends active sessions.
+Run one app instance unless you add a shared session store.
+The app does not cache dashboard pages or log responses in the browser worker.
+
+### Nginx proxy
+
+Route the public HTTPS hostname to the container port.
+For nginx on the host, use this location in the HTTPS configuration.
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:1090;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_read_timeout 1h;
+}
+```
+
+Keep TCP and UDP syslog ports reachable only from trusted senders.
+If nginx runs in a container, use the app address on their shared Docker network.
+Set `MYSQL_HOSTNAME` to a hostname covered by the database certificate when you enable TLS.
+For the Purinton NAS, use `nas-sql.purinton.us` if it resolves from the container.
+
 ## Routes and API example
 
 The server serves the app page, built browser files, public assets, API example, and status routes.
 
 | Method | Path                               | Result                                                   |
 | ------ | ---------------------------------- | -------------------------------------------------------- |
-| `GET`  | `/`                                | Serves `public/index.html`.                              |
+| `GET`  | `/`                                | Serves the dashboard after sign-in.                      |
+| `GET`  | `/auth/login`                      | Starts EliD sign-in.                                     |
+| `GET`  | `/auth/callback`                   | Verifies the EliD response.                              |
+| `POST` | `/auth/logout`                     | Ends the local session.                                  |
+| `GET`  | `/api/logs`                        | Returns a page of logs.                                  |
+| `GET`  | `/api/logs/live`                   | Streams new logs using server sent events.               |
 | `GET`  | `/client.js`                       | Serves `dist/client.js`.                                 |
 | `GET`  | `/styles.css`                      | Serves `public/styles.css`.                              |
 | `GET`  | `/service-worker.js`               | Serves `dist/service-worker.js`.                         |
@@ -127,22 +178,13 @@ The server returns this JSON response:
 ## Browser app and offline behavior
 
 The manifest describes the app name, start path, window mode, colors, icons, and preview images.
-The browser worker saves the app shell after a visit that loads the app.
-It also saves valid preview image responses.
-The worker does not cache API, health, or readiness routes.
-
-The worker intercepts only app-shell paths and the two listed preview images.
-It returns HTTP 503 when the network fails and no cached response exists.
+The browser worker caches public assets and preview images.
+The worker does not cache the dashboard, API, health, or readiness routes.
 The worker removes only obsolete caches that use its `syslogd-shell-` prefix.
+The dashboard requires a network connection.
 
-The app shell contains `/`, `/client.js`, `/styles.css`, `/manifest.webmanifest`, and `/icons/template.svg`.
-The other manifest icons and preview images load from `public/` when requested.
-API calls require a network connection because the worker does not save API responses.
-
-To check offline behavior, open the app in a supported browser and wait until the worker controls the page.
-Reload the page after the worker becomes active.
-Set the browser network mode to offline, then reload the page again.
-The saved app shell loads. API calls fail without a network connection.
+Run `npm run browser:dashboard` to check mobile scrolling, history, and live updates.
+The browser check uses a loopback fixture with synthetic logs.
 
 ## Browser validation
 
@@ -165,9 +207,11 @@ Set `SCREENSHOT_PATH` to select a screenshot output file.
 
 The Lighthouse command writes its report to `artifacts/lighthouse.json`.
 It checks performance, best practices, SEO, and accessibility.
-Puppeteer then checks the manifest, install icons, preview images, worker control, and offline page load.
+Puppeteer then checks the manifest, install icons, preview images, worker control, and private page caching.
 The Puppeteer audit passes when each browser check passes. Lighthouse records category scores in its report.
 
+The screenshot and browser checks use a local fixture by default.
+Set `WEB_URL` only when the target supports an authenticated browser session.
 These browser checks run outside `npm test` and CI.
 Stop the server after browser validation.
 
@@ -225,6 +269,6 @@ If the server cannot open its port, stop the process that uses it or set a diffe
 If `/client.js` returns HTTP 404, run `npm run build` and confirm that `dist/client.js` exists.
 
 If an API request returns HTTP 400, check its path, query, and JSON body against the schema above.
-If offline loading fails, reload after the worker controls the page and cache the app shell.
+If the dashboard fails offline, restore the network connection. The dashboard requires a live connection.
 If browser checks cannot start Chrome, run `npm run puppeteer` before the checks.
 If Compose reports an unhealthy container, check the server logs and both health routes.

@@ -4,7 +4,7 @@ import readRouteAsset from "../../../src/backend/asset/serving.mjs";
 
 test.each([
   ["public", { root: "public", file: "index.html" }, "<title>"],
-  ["build", { root: "build", file: "client.js" }, "Syslogd client assets loaded."],
+  ["build", { root: "build", file: "client.js" }, "Reconnecting"],
 ])("reads a route asset from the %s root", async (_name, route, expectedContent) => {
   const realpath = jest.fn(async (path) => resolve(path));
 

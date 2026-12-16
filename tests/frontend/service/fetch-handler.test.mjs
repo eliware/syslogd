@@ -33,6 +33,7 @@ test.each([
   ["GET", "https://example.com/page"],
   ["GET", "http://localhost/api/example"],
   ["GET", "http://localhost/health"],
+  ["GET", "http://localhost/"],
   ["GET", "http://localhost/ready"],
   ["GET", "http://localhost/private"],
   ["GET", "http://localhost/icons/unknown.svg"],
@@ -48,7 +49,7 @@ test.each([
 test("serves a cached app asset", async () => {
   const scope = createScope();
   scope.caches.cache.match.mockResolvedValue("cached page");
-  const event = createEvent("GET", "http://localhost/");
+  const event = createEvent("GET", "http://localhost/styles.css");
 
   registerHandler(scope)(event);
 

@@ -6,5 +6,8 @@ directives:
       - Provide a Node.js web application with public assets and documented routes.
       - Use Eliware ID E-1090 as the default web port.
       - Describe the syslog collector purpose and the verified repository metadata.
+      - Require an allowed EliD subject to access logs.
+      - Show recent logs and stream new messages to the dashboard.
+      - Load earlier logs when the reader reaches the top.
     donts:
       - Do not document routes or system behavior that the code does not provide.

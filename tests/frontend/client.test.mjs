@@ -1,17 +1,15 @@
 import { expect, jest, test } from "@jest/globals";
 import renderHome from "../../src/frontend/client.mjs";
 
-test("updates the page status when its element exists", () => {
-  const status = {};
-  renderHome({ querySelector: () => status });
-  expect(status.textContent).toBe("Syslogd client assets loaded.");
-});
-
-test("does nothing when the page has no status element", () => {
-  const querySelector = jest.fn(() => null);
-
-  renderHome({ querySelector });
-
-  expect(querySelector).toHaveBeenCalledTimes(1);
-  expect(querySelector).toHaveBeenCalledWith("[data-status]");
+test("renders Material Design icons and initializes the dashboard", () => {
+  const element = { dataset: { icon: "server" }, append: jest.fn() };
+  const createElementNS = jest.fn(() => ({ setAttribute: jest.fn(), append: jest.fn() }));
+  const document = {
+    querySelectorAll: () => [element],
+    createElementNS,
+    querySelector: () => null,
+  };
+  renderHome(document);
+  expect(createElementNS).toHaveBeenCalledTimes(2);
+  expect(element.append).toHaveBeenCalledTimes(1);
 });

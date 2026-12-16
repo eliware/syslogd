@@ -1,8 +1,14 @@
 import registerOfflineFetchHandler from "./fetch-handler.mjs";
 
-const cacheName = "syslogd-shell-v1";
+const cacheName = "syslogd-shell-v2";
 const cachePrefix = "syslogd-shell-";
-const appShell = ["/", "/client.js", "/styles.css", "/manifest.webmanifest", "/icons/template.svg"];
+const appShell = [
+  "/bootstrap.min.css",
+  "/client.js",
+  "/styles.css",
+  "/manifest.webmanifest",
+  "/icons/template.svg",
+];
 
 export default function installOfflineShell(scope) {
   scope.addEventListener("install", (event) => {

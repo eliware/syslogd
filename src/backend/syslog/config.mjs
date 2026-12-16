@@ -15,6 +15,9 @@ export default function loadCollectorConfig(environment) {
       user: environment.MYSQL_USERNAME ?? "syslog",
       password: environment.MYSQL_PASSWORD ?? "",
       database: environment.MYSQL_DATABASE ?? "syslog",
+      ...(environment.MYSQL_TLS === "true"
+        ? { ssl: { rejectUnauthorized: true, verifyIdentity: true } }
+        : {}),
     },
   };
 }

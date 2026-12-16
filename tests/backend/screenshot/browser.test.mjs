@@ -7,7 +7,7 @@ const capturePageScreenshot = (await import("../../../src/backend/screenshot/bro
 beforeEach(() => launch.mockReset());
 
 test("captures a full page screenshot and closes the browser", async () => {
-  const page = { goto: jest.fn(), screenshot: jest.fn() };
+  const page = { goto: jest.fn(), waitForSelector: jest.fn(), screenshot: jest.fn() };
   const browser = { newPage: jest.fn().mockResolvedValue(page), close: jest.fn() };
   const prepareTarget = jest.fn().mockResolvedValue("artifacts/home.png");
   launch.mockResolvedValue(browser);
@@ -18,8 +18,9 @@ test("captures a full page screenshot and closes the browser", async () => {
 
   expect(launch).toHaveBeenCalledWith({ headless: true });
   expect(page.goto).toHaveBeenCalledWith("http://localhost:1090/", {
-    waitUntil: "networkidle0",
+    waitUntil: "domcontentloaded",
   });
+  expect(page.waitForSelector).toHaveBeenCalledTimes(1);
   expect(prepareTarget).toHaveBeenCalledTimes(1);
   expect(page.screenshot).toHaveBeenCalledWith({ path: "artifacts/home.png", fullPage: true });
   expect(browser.close).toHaveBeenCalledTimes(1);

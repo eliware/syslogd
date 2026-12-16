@@ -4,7 +4,9 @@
 
 ### Added
 
-- Add the initial syslogd web interface and application page.
+- Add an EliD dashboard with live logs, history, and responsive layouts.
+- Allow only the configured EliD subject to view logs.
+- Add verified TLS support for remote database connections.
 - Add a Fastify server with validated configuration and health and readiness routes.
 - Add a documented API example with request and response validation.
 - Add a browser asset build, install metadata, offline support, and preview images.

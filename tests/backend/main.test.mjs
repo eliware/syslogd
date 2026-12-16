@@ -47,6 +47,7 @@ function dependencies(configuration = { tcpEndpoint: 1090, logLevel: "info" }) {
       createDatabase: jest.fn(() => database),
       createCollector: jest.fn(() => collector),
       validateAssetRoots: jest.fn(),
+      registerDashboardRoutes: jest.fn(),
       registerWebRoutes: jest.fn(),
       registerNotFoundHandler: jest.fn(),
       registerApiExampleRoutes: jest.fn(),

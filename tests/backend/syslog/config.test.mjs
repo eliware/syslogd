@@ -25,3 +25,10 @@ test.each(["0", "65536", "bad", "1.5"])("rejects invalid port %s", (port) => {
   expect(() => loadCollectorConfig({ SYSLOG_PORT: port })).toThrow("SYSLOG_PORT");
   expect(() => loadCollectorConfig({ MYSQL_PORT: port })).toThrow("MYSQL_PORT");
 });
+
+test("verifies the database certificate when TLS is enabled", () => {
+  expect(loadCollectorConfig({ MYSQL_TLS: "true" }).database.ssl).toEqual({
+    rejectUnauthorized: true,
+    verifyIdentity: true,
+  });
+});

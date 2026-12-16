@@ -5,7 +5,8 @@ export default async function capturePageScreenshot({ url, prepareTarget }) {
 
   try {
     const page = await browser.newPage();
-    await page.goto(url, { waitUntil: "networkidle0" });
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector('[data-connected="true"]');
     const target = await prepareTarget();
     await page.screenshot({ path: target, fullPage: true });
     return target;

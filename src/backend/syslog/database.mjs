@@ -1,3 +1,4 @@
+import createLogReader from "../dashboard/log-reader.mjs";
 import mysql from "mysql2/promise";
 import getTableName from "./table-name.mjs";
 
@@ -39,5 +40,5 @@ export default function createSyslogDatabase(config, createPool = mysql.createPo
     );
   }
 
-  return { check, write, close: () => pool.end() };
+  return { check, write, logs: createLogReader(pool), close: () => pool.end() };
 }

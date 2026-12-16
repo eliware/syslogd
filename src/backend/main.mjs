@@ -16,6 +16,7 @@ export default async function startWebApplication(dependencies) {
   const server = dependencies.createServer();
   const database = dependencies.createDatabase(collectorConfig.database);
   const collector = dependencies.createCollector({ database, port: collectorConfig.port, log });
+  dependencies.registerDashboardRoutes(server, database);
   dependencies.registerWebRoutes(server, assetRoots);
   dependencies.registerApiExampleRoutes(server);
   const readiness = createReadiness({ database, collector });

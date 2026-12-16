@@ -1,0 +1,86 @@
+import createDashboardAuth from "./auth.mjs";
+import createCursorCodec from "./cursor.mjs";
+
+export default function registerDashboardRoutes(
+  server,
+  database,
+  environment = process.env,
+  authFactory = createDashboardAuth,
+) {
+  const { decode: decodeCursor } = createCursorCodec();
+  const auth = authFactory(environment);
+  const streams = new Set();
+
+  server.addHook("onRequest", async (request, reply) => {
+    if (request.routeOptions.url === "/") {
+      reply.header("Cache-Control", "no-store");
+      if (!auth.session(request)) return reply.redirect("/auth/login");
+    }
+  });
+
+  server.get("/auth/login", auth.login);
+  server.get("/auth/callback", auth.callback);
+  server.post("/auth/logout", auth.logout);
+
+  function authorize(request, reply, done) {
+    if (!auth.session(request)) return reply.code(401).send({ error: "Sign-in required." });
+    reply.header("Cache-Control", "no-store");
+    done();
+  }
+
+  server.get("/api/logs", { preHandler: authorize }, async (request, reply) => {
+    const cursor = request.query.before ? decodeCursor(request.query.before) : null;
+    if (request.query.before && !cursor) return reply.code(400).send({ error: "Invalid cursor." });
+    return database.logs.history(cursor);
+  });
+
+  server.get("/api/logs/live", { preHandler: authorize }, (request, reply) => {
+    const cursor = decodeCursor(request.headers["last-event-id"] ?? request.query.cursor);
+    if (!cursor) return reply.code(400).send({ error: "Invalid cursor." });
+    reply.hijack();
+    const response = reply.raw;
+    response.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-store",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
+    });
+    response.write(": connected\n\n");
+    let current = cursor;
+    let timer;
+    let closed = false;
+
+    function close() {
+      if (closed) return;
+      closed = true;
+      clearTimeout(timer);
+      streams.delete(close);
+      response.end();
+    }
+
+    async function poll() {
+      if (!auth.session(request)) return close();
+      try {
+        const rows = await database.logs.after(current);
+        if (closed) return;
+        for (const row of rows) {
+          if (!response.write(`id: ${row.cursor}\ndata: ${JSON.stringify(row)}\n\n`))
+            return close();
+          current = decodeCursor(row.cursor);
+        }
+        if (!rows.length) response.write(": heartbeat\n\n");
+        timer = setTimeout(poll, 2000);
+      } catch {
+        close();
+      }
+    }
+
+    streams.add(close);
+    response.on("close", close);
+    timer = setTimeout(poll, 2000);
+  });
+
+  server.addHook("preClose", async () => {
+    for (const close of streams) close();
+  });
+}

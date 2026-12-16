@@ -1,6 +1,6 @@
 -- MariaDB 12.3.4 bootstrap schema for syslogd.
 -- This creates today's table. The collector creates each next daily table during rollover.
--- Grant the runtime account CREATE and INSERT privileges on `syslog` separately.
+-- Grant the runtime account CREATE, INSERT, and SELECT privileges on `syslog` separately.
 
 CREATE DATABASE IF NOT EXISTS `syslog`
   CHARACTER SET utf8mb4

@@ -2,6 +2,7 @@ const routes = [
   "/",
   "/client.js",
   "/styles.css",
+  "/bootstrap.min.css",
   "/manifest.webmanifest",
   "/service-worker.js",
   "/icons/template.svg",

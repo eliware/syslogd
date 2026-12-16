@@ -28,12 +28,12 @@ test("serves the public page and built client asset", async () => {
   const page = await app.inject({ method: "GET", url: "/" });
   expect(page.statusCode).toBe(200);
   expect(page.headers["content-type"]).toContain("text/html");
-  expect(page.body).toContain("<title>Syslogd | Start with a strong foundation</title>");
+  expect(page.body).toContain("<title>Syslogd | Log dashboard</title>");
 
   const client = await app.inject({ method: "GET", url: "/client.js" });
   expect(client.statusCode).toBe(200);
   expect(client.headers["content-type"]).toContain("text/javascript");
-  expect(client.body).toContain("Syslogd client assets loaded.");
+  expect(client.body).toContain("Reconnecting");
 });
 
 test("rejects unsupported methods for registered asset routes", async () => {

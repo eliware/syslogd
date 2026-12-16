@@ -12,6 +12,7 @@ test("registers each browser asset path with the supplied handler", () => {
       "/",
       "/client.js",
       "/styles.css",
+      "/bootstrap.min.css",
       "/manifest.webmanifest",
       "/service-worker.js",
       "/icons/template.svg",

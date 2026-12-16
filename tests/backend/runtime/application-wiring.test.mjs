@@ -1,3 +1,4 @@
+import registerDashboardRoutes from "../../../src/backend/dashboard/routes.mjs";
 import { expect, test } from "@jest/globals";
 import registerApiExampleRoutes from "../../../src/backend/api-example/routes.mjs";
 import registerWebRoutes from "../../../src/backend/http.mjs";
@@ -14,6 +15,7 @@ test("composes the production application dependencies", () => {
     validateAssetRoots,
     validateConfig: validateApplicationConfig,
     createServer: createWebServer,
+    registerDashboardRoutes,
     registerWebRoutes,
     registerApiExampleRoutes,
     registerNotFoundHandler,

@@ -1,4 +1,5 @@
 const routes = {
+  "/bootstrap.min.css": { root: "build", file: "bootstrap.min.css", contentType: "text/css" },
   "/client.js": { root: "build", file: "client.js", contentType: "text/javascript" },
   "/styles.css": { root: "public", file: "styles.css", contentType: "text/css" },
   "/manifest.webmanifest": {

@@ -3,6 +3,7 @@ import routes from "../../../src/backend/asset/browser-asset-routes.mjs";
 
 test("defines browser asset route metadata", () => {
   expect(routes).toEqual({
+    "/bootstrap.min.css": { root: "build", file: "bootstrap.min.css", contentType: "text/css" },
     "/client.js": { root: "build", file: "client.js", contentType: "text/javascript" },
     "/styles.css": { root: "public", file: "styles.css", contentType: "text/css" },
     "/manifest.webmanifest": {

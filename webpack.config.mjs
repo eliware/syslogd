@@ -7,8 +7,11 @@ export default {
   context: repositoryRoot,
   mode: "production",
   target: "web",
+  module: {
+    rules: [{ test: /\.css$/, type: "asset/resource", generator: { filename: "[name][ext]" } }],
+  },
   entry: {
-    client: "./src/frontend/client-entry.mjs",
+    client: ["bootstrap/dist/css/bootstrap.min.css", "./src/frontend/client-entry.mjs"],
     "service-worker": "./src/frontend/service/worker-entry.mjs",
   },
   output: {

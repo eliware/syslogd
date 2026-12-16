@@ -1,7 +1,7 @@
 import cacheScreenshotResponse from "./screenshot-cache.mjs";
 
 const cacheablePaths = new Set([
-  "/",
+  "/bootstrap.min.css",
   "/client.js",
   "/styles.css",
   "/manifest.webmanifest",

@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import puppeteer from "puppeteer";
+import startDashboardFixture from "../test-fixtures/dashboard-server.mjs";
 import writePwaAuditReport from "../src/backend/pwa-audit/report.mjs";
 
-const baseUrl = new URL("/", process.env.WEB_URL ?? "http://127.0.0.1:1090/");
+const fixture = process.env.WEB_URL ? null : await startDashboardFixture();
+const baseUrl = new URL("/", process.env.WEB_URL ?? fixture.url);
 const checks = [];
 const browser = await puppeteer.launch({ headless: true });
 
@@ -12,7 +14,7 @@ function record(name, passed, detail = "") {
 
 try {
   const page = await browser.newPage();
-  const response = await page.goto(baseUrl.href, { waitUntil: "networkidle0" });
+  const response = await page.goto(baseUrl.href, { waitUntil: "domcontentloaded" });
   record("App page loads", response?.ok() === true);
 
   const manifest = await page.evaluate(async () => {
@@ -68,21 +70,17 @@ try {
   );
 
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.reload({ waitUntil: "networkidle0" });
+  await page.reload({ waitUntil: "domcontentloaded" });
   const controlled = await page.evaluate(() => Boolean(navigator.serviceWorker.controller));
   record("Offline worker controls the app", controlled);
   await page.setOfflineMode(true);
-  const offlineResponse = await page.reload({ waitUntil: "domcontentloaded" });
-  const appShellLoadedOffline = await page.evaluate(() => {
-    const heading = document.querySelector("#hero-title")?.textContent ?? "";
-    const starterTitle = document.querySelector("#starter-title")?.textContent ?? "";
-    return heading.includes("A strong foundation.") && starterTitle === "Everything in its place.";
-  });
-  record("App shell loads offline", offlineResponse?.ok() === true && appShellLoadedOffline);
+  const dashboardCached = await page.evaluate(async () => Boolean(await caches.match("/")));
+  record("Private dashboard stays out of the cache", !dashboardCached);
 } catch (error) {
   record("PWA audit run", false, error.message);
 } finally {
   await browser.close();
+  if (fixture) await fixture.close();
 }
 
 writePwaAuditReport(checks);

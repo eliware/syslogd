@@ -196,3 +196,26 @@ test("enforces sign-in and sign-out through HTTP", async () => {
     await app.close();
   }
 });
+
+test("limits bearer access to log APIs", async () => {
+  const app = Fastify();
+  registerDashboardRoutes(
+    app,
+    { logs: { history: async () => ({ rows: [] }) } },
+    { SYSLOGD_API_TOKEN: "sample" },
+  );
+  app.get("/", async () => "private");
+  try {
+    const headers = { authorization: "Bearer sample" };
+    for (const authorization of ["Bearer wrong!", "sample", "Bearer x"]) {
+      expect((await app.inject({ url: "/api/logs", headers: { authorization } })).statusCode).toBe(
+        401,
+      );
+    }
+    expect((await app.inject({ url: "/", headers })).statusCode).toBe(302);
+    expect((await app.inject({ url: "/api/logs", headers })).statusCode).toBe(200);
+    expect((await app.inject({ url: "/api/logs/live", headers })).statusCode).toBe(400);
+  } finally {
+    await app.close();
+  }
+});

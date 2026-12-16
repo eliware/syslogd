@@ -78,6 +78,34 @@ The readiness route returns HTTP 503 until the server starts listening.
 The package version, repository URLs, and release tags are metadata or deployment settings.
 They do not change the runtime server configuration.
 
+## CLI
+
+Set `SYSLOGD_API_TOKEN` on the server and client to the same long random value.
+If the server has no token, only browser sessions can read logs.
+Keep the token private. The token grants read access to all dashboard logs.
+The browser requires EliD.
+
+Set `SYSLOGD_API_URL` to the server URL. The default is `http://127.0.0.1:1090`.
+Use HTTPS for remote servers.
+The CLI reads the repository `.env` file or uses `/eliware/syslogd/.env`.
+Set `SYSLOGD_ENV_PATH` to select a different file.
+
+Run `npm link` from the repository to install the command.
+Use `npm run syslog-cli -- logs` to run it directly.
+
+```sh
+syslog-cli logs --limit 500 --severity error,critical --since 1h
+syslog-cli logs --host gateway --app web --follow
+syslog-cli logs --search timeout --json
+syslog-cli --help
+```
+
+The CLI prints the latest 100 matching messages in chronological order by default.
+Use `--json` for one JSON object on each line.
+Use `--follow` to receive live messages after the initial results.
+If the stream closes, the command exits with code 1.
+Invalid arguments return code 2.
+
 ## Dashboard
 
 The dashboard requires an EliD confidential client with the `openid` and `profile` scopes.

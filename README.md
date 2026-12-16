@@ -46,6 +46,8 @@ Run `npm ci` from the repository root.
 
 Follow the [web application guide](docs/README.md) to configure, build, and run the app. Read [release notes](RELEASE_NOTES.md) for version history.
 
+Run `npm run syslog-cli -- logs` to read messages from the API. See the [CLI guide](docs/web-application.md#cli).
+
 ## Development
 
 Read [AGENTS.md](AGENTS.md) and [the specifications index](specs/README.md) before changing files. Keep server code in `src/backend/` and browser code in `src/frontend/`.

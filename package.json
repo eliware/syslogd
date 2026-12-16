@@ -14,6 +14,9 @@
   ],
   "private": true,
   "main": "./bin/syslogd.mjs",
+  "bin": {
+    "syslog-cli": "bin/syslog-cli.mjs"
+  },
   "scripts": {
     "test": "eliware-test",
     "lint": "eliware-test --lint",
@@ -25,7 +28,8 @@
     "lighthouse": "node scripts/dashboard-audit.mjs",
     "screenshots": "node bin/screenshots.mjs",
     "puppeteer": "puppeteer browsers install chrome",
-    "browser:dashboard": "node scripts/dashboard-check.mjs"
+    "browser:dashboard": "node scripts/dashboard-check.mjs",
+    "syslog-cli": "node bin/syslog-cli.mjs"
   },
   "engines": {
     "node": ">=26"

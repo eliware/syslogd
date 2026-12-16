@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import createDashboardAuth from "./auth.mjs";
 import createCursorCodec from "./cursor.mjs";
 
@@ -22,8 +23,18 @@ export default function registerDashboardRoutes(
   server.get("/auth/callback", auth.callback);
   server.post("/auth/logout", auth.logout);
 
+  function canRead(request) {
+    const token = environment.SYSLOGD_API_TOKEN;
+    if (!token) return auth.session(request);
+    const expected = Buffer.from(token);
+    const supplied = Buffer.from(/^Bearer +(.+)$/i.exec(request.headers.authorization)?.[1] ?? "");
+    return (
+      (expected.length === supplied.length && timingSafeEqual(expected, supplied)) ||
+      auth.session(request)
+    );
+  }
   function authorize(request, reply, done) {
-    if (!auth.session(request)) return reply.code(401).send({ error: "Sign-in required." });
+    if (!canRead(request)) return reply.code(401).send({ error: "Sign-in required." });
     reply.header("Cache-Control", "no-store");
     done();
   }
@@ -59,7 +70,7 @@ export default function registerDashboardRoutes(
     }
 
     async function poll() {
-      if (!auth.session(request)) return close();
+      if (!canRead(request)) return close();
       try {
         const rows = await database.logs.after(current, request.query);
         if (closed) return;

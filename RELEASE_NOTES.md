@@ -4,6 +4,8 @@
 
 ### Added
 
+- Add `syslog-cli` for read-only access to log history and live messages.
+
 - Redact credentials before storage and separate new daily tables from older data.
 - Add severity colors, filters, a timeline, JSON details, and export controls.
 

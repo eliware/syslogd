@@ -1,5 +1,11 @@
 # Release Notes
 
+## 19.2.0 — 2026-12-16
+
+### Changed
+
+- Update shared dependencies and scope the test harness overrides.
+
 ## 19.0.0 — 2026-12-16
 
 ### Added

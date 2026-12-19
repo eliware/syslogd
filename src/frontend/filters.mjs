@@ -1,3 +1,5 @@
+import bindSavedSearches from "./filters/saved-searches.mjs";
+
 export default function filters(doc, win, levels, run) {
   const form = doc.getElementById("filters");
   const saved = doc.getElementById("saved");
@@ -58,30 +60,7 @@ export default function filters(doc, win, levels, run) {
     saved.selectedIndex = 0;
     run(new URLSearchParams());
   };
-  const searches = JSON.parse(win.localStorage.getItem("searches") ?? "[]");
-  function refresh() {
-    saved.length = 1;
-    for (const [name] of searches) saved.add(new win.Option(name, name));
-    win.localStorage.setItem("searches", JSON.stringify(searches));
-  }
-  refresh();
-  doc.getElementById("save").onclick = () => {
-    const name = win.prompt("Search name");
-    if (name) {
-      searches.push([name, String(values())]);
-      refresh();
-      saved.selectedIndex = searches.length;
-    }
-  };
-  saved.onchange = () => {
-    if (saved.selectedIndex) apply(new URLSearchParams(searches[saved.selectedIndex - 1][1]));
-  };
-  doc.getElementById("remove").onclick = () => {
-    if (saved.selectedIndex) {
-      searches.splice(saved.selectedIndex - 1, 1);
-      refresh();
-    }
-  };
+  bindSavedSearches(doc, win, saved, values, apply);
   return {
     select(key, value) {
       field(key).value = value;

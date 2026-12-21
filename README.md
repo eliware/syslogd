@@ -29,7 +29,7 @@ Collects raw syslog messages through TCP and UDP and stores them in daily MySQL 
 Run the syslogd web application on port `1090`.
 The collector receives TCP and UDP messages on port `514` by default.
 It masks known credentials before it stores messages in daily MariaDB tables.
-The authenticated dashboard shows recent messages and follows new messages live.
+The authenticated dashboard shows recent messages and follows new messages live. Open the root page and sign in with the allowed EliD account.
 Read the [web application guide](docs/README.md) for setup and operation details.
 
 The package keywords are `log-collector`, `mysql`, `nodejs`, `syslog`, `system-service`, `tcp`, and `udp`.

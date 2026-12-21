@@ -5,6 +5,7 @@
 ### Changed
 
 - Update shared dependencies to 24.0.0.
+- Require HTTPS for remote EliD callbacks.
 
 ## 21.0.0 — 2026-12-19
 

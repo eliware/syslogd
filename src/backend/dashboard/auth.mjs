@@ -28,6 +28,16 @@ export default function createDashboardAuth(environment, clientFactory = createE
       })
     : null;
   const origin = configured ? new URL(environment.ELID_REDIRECT_URI).origin : null;
+  if (
+    origin &&
+    !origin.startsWith("https:") &&
+    origin !== "http://localhost" &&
+    origin !== "http://127.0.0.1" &&
+    !origin.startsWith("http://localhost:") &&
+    !origin.startsWith("http://127.0.0.1:")
+  ) {
+    throw new Error("Use HTTPS for remote EliD callbacks.");
+  }
   const secure = origin?.startsWith("https:") ? "; Secure" : "";
   const store = createSessionStore();
   const transactions = createSessionStore({ evictOldest: true });

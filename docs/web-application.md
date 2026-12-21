@@ -40,14 +40,23 @@ Copy `.env.example` to `.env`, then uncomment or edit its values.
 | `PORT`      | No       | `1090`  | An integer from `1` through `65535`.                             |
 | `LOG_LEVEL` | No       | `info`  | `error`, `warn`, `info`, `http`, `verbose`, `debug`, or `silly`. |
 
-| Name             | Default     | Purpose                     |
-| ---------------- | ----------- | --------------------------- |
-| `SYSLOG_PORT`    | `514`       | TCP and UDP collector port. |
-| `MYSQL_HOSTNAME` | `localhost` | MariaDB server address.     |
-| `MYSQL_PORT`     | `3306`      | MariaDB server port.        |
-| `MYSQL_USERNAME` | `syslog`    | MariaDB account name.       |
-| `MYSQL_PASSWORD` | Empty       | MariaDB account password.   |
-| `MYSQL_DATABASE` | `syslog`    | Database name.              |
+| Name                   | Default     | Purpose                                             |
+| ---------------------- | ----------- | --------------------------------------------------- |
+| `SYSLOG_PORT`          | `514`       | TCP and UDP collector port.                         |
+| `MYSQL_HOSTNAME`       | `localhost` | MariaDB server address.                             |
+| `MYSQL_PORT`           | `3306`      | MariaDB server port.                                |
+| `MYSQL_USERNAME`       | `syslog`    | MariaDB account name.                               |
+| `MYSQL_PASSWORD`       | Empty       | MariaDB account password.                           |
+| `MYSQL_DATABASE`       | `syslog`    | Database name.                                      |
+| `MYSQL_TLS`            | `false`     | Verify the database certificate when set to `true`. |
+| `SYSLOGD_API_TOKEN`    | Empty       | Optional token for API access.                      |
+| `ELID_ISSUER`          | Empty       | EliD issuer URL for dashboard sign-in.              |
+| `ELID_CLIENT_ID`       | Empty       | EliD client ID for dashboard sign-in.               |
+| `ELID_CLIENT_SECRET`   | Empty       | EliD client secret for dashboard sign-in.           |
+| `ELID_REDIRECT_URI`    | Empty       | Callback URL for dashboard sign-in.                 |
+| `ELID_ALLOWED_SUBJECT` | Empty       | EliD subject with dashboard access.                 |
+
+All settings in the second table are optional for startup. Dashboard sign-in requires all five `ELID_` settings.
 
 Use an account with `CREATE`, `INSERT`, and `SELECT` privileges on the database.
 Set `MYSQL_TLS=true` to verify the database certificate and hostname.
@@ -125,7 +134,7 @@ The dashboard requires an EliD confidential client with the `openid` and `profil
 Set the client callback to a public URL, such as `https://syslogd.example.com/auth/callback`.
 Set `ELID_ISSUER` to the issuer URL.
 Set `ELID_CLIENT_ID` and `ELID_CLIENT_SECRET` to the registered client credentials.
-Set `ELID_REDIRECT_URI` to the callback URL.
+Set `ELID_REDIRECT_URI` to an HTTPS callback URL. HTTP is allowed only for localhost and 127.0.0.1.
 
 Set `ELID_ALLOWED_SUBJECT` to the verified EliD subject that may view logs.
 Keep these values in the server environment or an ignored `.env` file.

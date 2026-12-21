@@ -135,3 +135,9 @@ test("handles missing settings and failed token revocation", async () => {
 test("uses the default EliD client factory", () => {
   expect(createDashboardAuth(environment).session(request())).toBeNull();
 });
+
+test("rejects remote HTTP callbacks", () => {
+  expect(() =>
+    setup({ ...environment, ELID_REDIRECT_URI: "http://app.example.com/auth/callback" }),
+  ).toThrow("Use HTTPS");
+});

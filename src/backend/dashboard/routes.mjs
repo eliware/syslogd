@@ -40,6 +40,21 @@ export default function registerDashboardRoutes(
     done();
   }
 
+  function waitForDrain(response, isClosed) {
+    return new Promise((resolve) => {
+      function done() {
+        response.off("drain", done);
+        response.off("close", done);
+        response.off("error", done);
+        resolve();
+      }
+      response.once("drain", done);
+      response.once("close", done);
+      response.once("error", done);
+      if (isClosed()) done();
+    });
+  }
+
   server.get("/api/logs", { preHandler: authorize }, async (request, reply) => {
     const cursor = request.query.before ? decodeCursor(request.query.before) : null;
     if (request.query.before && !cursor) return reply.code(400).send({ error: "Invalid cursor." });
@@ -68,7 +83,17 @@ export default function registerDashboardRoutes(
       closed = true;
       clearTimeout(timer);
       streams.delete(close);
+      response.off("close", onClose);
+      response.off("error", onError);
       response.end();
+    }
+
+    function onClose() {
+      close();
+    }
+
+    function onError() {
+      close();
     }
 
     async function poll() {
@@ -78,9 +103,12 @@ export default function registerDashboardRoutes(
         const rows = await database.logs.after(current, request.query);
         if (closed) return;
         for (const row of rows) {
-          if (!response.write(`id: ${row.cursor}\ndata: ${JSON.stringify(row)}\n\n`))
-            return close();
+          const ready = response.write(`id: ${row.cursor}\ndata: ${JSON.stringify(row)}\n\n`);
           current = decodeCursor(row.cursor);
+          if (!ready) {
+            await waitForDrain(response, () => closed);
+            if (closed) return;
+          }
         }
         if (
           !rows.length &&
@@ -98,7 +126,8 @@ export default function registerDashboardRoutes(
     }
 
     streams.add(close);
-    response.on("close", close);
+    response.on("close", onClose);
+    response.on("error", onError);
     timer = setTimeout(poll, 2000);
   });
 

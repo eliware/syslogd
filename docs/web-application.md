@@ -124,7 +124,12 @@ Piped output and JSON output use plain text.
 
 Use `--json` for one JSON object on each line.
 Use `--follow` to receive live messages after the initial results.
-If the stream closes, the command exits with code 1.
+
+The command reconnects after transient stream failures.
+It waits a maximum of 30 seconds between attempts.
+It starts after the last event that it printed.
+
+Authentication errors stop the command and return code 1.
 Invalid arguments return code 2.
 The [log API guide](log-api.md) describes the HTTP routes and filters.
 

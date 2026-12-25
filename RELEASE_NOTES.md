@@ -7,6 +7,7 @@
 - Update shared dependencies to 25.0.0.
 - Remove the development deployment target and send notifications for push and version tag events.
 - Confirm that no Windows support claims or Windows-specific tests remain.
+- Pause live log writes when the response buffer fills, and reconnect the CLI after transient stream failures.
 
 ## 24.0.0 — 2026-12-21
 

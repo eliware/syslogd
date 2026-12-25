@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import Fastify from "fastify";
 import createDashboardAuth from "../../../src/backend/dashboard/auth.mjs";
 import { expect, jest, test } from "@jest/globals";
@@ -7,6 +8,7 @@ import createCursorCodec from "../../../src/backend/dashboard/cursor.mjs";
 const { encode } = createCursorCodec();
 const cursor = encode("syslog_v2_20261216", "1");
 const next = encode("syslog_v2_20261216", "2");
+const third = encode("syslog_v2_20261216", "3");
 
 function setup() {
   const hooks = new Map();
@@ -47,31 +49,21 @@ test("advances filtered streams past unmatched records without skipping new matc
   await hooks.get("preClose")();
   jest.useRealTimers();
 });
-
 function reply() {
-  return {
+  const raw = new EventEmitter();
+  raw.writeHead = jest.fn();
+  raw.write = jest.fn().mockReturnValue(true);
+  raw.end = jest.fn();
+  const response = {
     status: 200,
     header: jest.fn().mockReturnThis(),
-    code(status) {
-      this.status = status;
-      return this;
-    },
-    send(value) {
-      this.body = value;
-      return this;
-    },
-    redirect(path) {
-      this.location = path;
-      return this;
-    },
     hijack: jest.fn(),
-    raw: {
-      writeHead: jest.fn(),
-      write: jest.fn().mockReturnValue(true),
-      end: jest.fn(),
-      on: jest.fn(),
-    },
+    raw,
   };
+  response.code = (status) => Object.assign(response, { status });
+  response.send = (body) => Object.assign(response, { body });
+  response.redirect = (path) => Object.assign(response, { location: path });
+  return response;
 }
 
 function request(query = {}, headers = {}) {
@@ -127,10 +119,53 @@ test("streams new messages and closes on shutdown", async () => {
   expect(response.raw.write).toHaveBeenCalledWith(": heartbeat\n\n");
   await hooks.get("preClose")();
   expect(response.raw.end).toHaveBeenCalledTimes(1);
-  response.raw.on.mock.calls[0][1]();
   jest.useRealTimers();
 });
-
+test("waits for drain and advances each accepted event once", async () => {
+  jest.useFakeTimers();
+  const { hooks, routes, logs } = setup();
+  const response = reply();
+  let rowWrites = 0;
+  let polls = 0;
+  let resolveFirstRow;
+  let resolveSecondRow;
+  let resolveSecondPoll;
+  const firstRow = new Promise((resolve) => (resolveFirstRow = resolve));
+  const secondRow = new Promise((resolve) => (resolveSecondRow = resolve));
+  const secondPoll = new Promise((resolve) => (resolveSecondPoll = resolve));
+  logs.after.mockImplementation(async () => {
+    polls += 1;
+    if (polls === 1)
+      return [
+        { cursor: next, raw_line: "first" },
+        { cursor: third, raw_line: "second" },
+      ];
+    resolveSecondPoll();
+    return [];
+  });
+  response.raw.write.mockImplementation((chunk) => {
+    if (chunk.startsWith("id: ")) {
+      rowWrites += 1;
+      if (rowWrites === 1) resolveFirstRow();
+      if (rowWrites === 2) resolveSecondRow();
+      return rowWrites !== 1;
+    }
+    return true;
+  });
+  routes.get("/api/logs/live")[1](request({ cursor }), response);
+  jest.advanceTimersByTime(2000);
+  await firstRow;
+  expect(response.raw.write).toHaveBeenCalledTimes(2);
+  expect(response.raw.listenerCount("drain")).toBe(1);
+  response.raw.emit("drain");
+  await secondRow;
+  expect(response.raw.write).toHaveBeenCalledTimes(3);
+  jest.advanceTimersByTime(2000);
+  await secondPoll;
+  expect(logs.after.mock.calls[1][0]).toEqual({ table: "syslog_v2_20261216", id: "3" });
+  await hooks.get("preClose")();
+  jest.useRealTimers();
+});
 test.each(["expired", "error", "backpressure", "closed"])(
   "closes a stream on %s",
   async (reason) => {
@@ -138,6 +173,7 @@ test.each(["expired", "error", "backpressure", "closed"])(
     const { hooks, routes, auth, logs } = setup();
     const response = reply();
     routes.get("/api/logs/live")[1](request({ cursor }), response);
+    const onClose = reason === "closed" ? response.raw.listeners("close")[0] : null;
     if (reason === "expired") auth.session.mockReturnValue(false);
     if (reason === "error") logs.after.mockRejectedValueOnce(new Error());
     if (reason === "backpressure") {
@@ -146,11 +182,36 @@ test.each(["expired", "error", "backpressure", "closed"])(
     }
     if (reason === "closed") {
       logs.after.mockImplementationOnce(async () => {
-        response.raw.on.mock.calls[0][1]();
+        response.raw.emit("close");
         return [];
       });
     }
-    await jest.advanceTimersByTimeAsync(2000);
+    if (reason === "backpressure") {
+      const waitingForDrain = new Promise((resolve) => {
+        response.raw.once("newListener", (event) => {
+          if (event === "drain") resolve();
+        });
+      });
+      jest.advanceTimersByTime(2000);
+      await waitingForDrain;
+      response.raw.emit("close");
+      expect(response.raw.listenerCount("drain")).toBe(0);
+    } else {
+      await jest.advanceTimersByTimeAsync(2000);
+    }
+    onClose?.();
+    if (reason === "closed") {
+      const retry = reply();
+      logs.after.mockResolvedValueOnce([{ cursor: next }]);
+      retry.raw.write.mockImplementation((chunk) => {
+        if (!chunk.startsWith("id: ")) return true;
+        retry.raw.emit("error", new Error("simulated stream failure"));
+        return false;
+      });
+      routes.get("/api/logs/live")[1](request({ cursor }), retry);
+      await jest.advanceTimersByTimeAsync(2000);
+      expect(retry.raw.listenerCount("drain")).toBe(0);
+    }
     expect(response.raw.end).toHaveBeenCalledTimes(1);
     await hooks.get("preClose")();
     jest.useRealTimers();

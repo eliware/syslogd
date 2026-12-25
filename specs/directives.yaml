@@ -9,5 +9,11 @@ directives:
       - Require an allowed EliD subject to access logs.
       - Show recent logs and stream new messages to the dashboard.
       - Load earlier logs when the reader reaches the top.
+      - Pause live response writes until the response drains when the write buffer fills.
+      - Set the live cursor once for each accepted event.
+      - Release pending listeners and timers when a live client disconnects.
+      - Reconnect the CLI after transient live stream failures with bounded backoff.
+      - Start the CLI after the last event that it printed.
+      - Stop CLI retries after authentication failures.
     donts:
       - Do not document routes or system behavior that the code does not provide.

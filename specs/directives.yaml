@@ -1,4 +1,4 @@
-version: "24.0"
+version: "25.0"
 description: Requirements for the Eliware syslogd web application.
 directives:
   - id: E-1090.0

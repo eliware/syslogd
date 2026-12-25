@@ -1,5 +1,13 @@
 # Release Notes
 
+## 25.0.0 — 2026-12-25
+
+### Changed
+
+- Update shared dependencies to 25.0.0.
+- Remove the development deployment target and send notifications for push and version tag events.
+- Confirm that no Windows support claims or Windows-specific tests remain.
+
 ## 24.0.0 — 2026-12-21
 
 ### Changed

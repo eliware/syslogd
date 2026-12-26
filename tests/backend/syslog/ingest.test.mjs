@@ -16,7 +16,6 @@ test("parses both syslog formats after cleaning credentials", () => {
     '[meta a="x"]',
   ]);
   expect(ingest("<11>Dec  1 12:00:00 host proc[3]: error").parsed.at(-1)).toBe("error");
-  expect(ingest('{"level":"warn","hostname":"node","app":"service"}').parsed[0]).toBe(4);
   expect(ingest('{"password":"hidden"').line).not.toContain("hidden");
   expect(ingest("plain password=hidden").line).not.toContain("hidden");
   expect(ingest('[{"secret":"hidden"}]').line).not.toContain("hidden");

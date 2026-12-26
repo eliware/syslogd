@@ -2,22 +2,7 @@ import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
 import options from "./options.mjs";
 import formatLog from "./format-log.mjs";
-
-const help = `Usage: syslog-cli logs [options]
-  --limit N            Show 1 to 10000 messages. The default is 100.
-  --follow, -f         Continue with live messages.
-  --json               Print one JSON object per line.
-  --severity LIST      Use comma-separated names or codes from 0 to 7.
-  --since DURATION     Use minutes, hours or days (15m, 1h, 7d).
-  --host NAME          Match a hostname.
-  --source IP          Match a sender address.
-  --app NAME           Match an application.
-  --facility CODE      Use a code from 0 to 23.
-  --transport TYPE     Use tcp or udp.
-  --search TEXT        Include matching text.
-  --exclude TEXT       Exclude matching text.
-  --help, -h           Show help.
-  --version, -v        Show the version.`;
+import help from "./help.mjs";
 
 export default async function run(args, env, version, write, report, request, wait = delay) {
   let command;

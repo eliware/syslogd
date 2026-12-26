@@ -1,4 +1,5 @@
 import redactMessage from "./redaction.mjs";
+import parseStructuredMessage from "./ingest/structured.mjs";
 
 export default function ingest(input) {
   const line = redactMessage(input);
@@ -14,31 +15,11 @@ export default function ingest(input) {
   const [header, event_time, hostname, application, pid, msgid, structured] = modern ??
     classic ?? [""];
   const message = body.slice(header.length);
-  let data = {};
-  if (message.startsWith("{")) {
-    try {
-      data = JSON.parse(message);
-    } catch {
-      data = {};
-    }
-  }
-  const priority = data.level ?? data.severity;
-  const level = [
-    "emergency",
-    "alert",
-    "critical",
-    "error",
-    "warning",
-    "notice",
-    "info",
-    "debug",
-  ].indexOf(
-    (typeof priority === "string" ? priority : "").toLowerCase().replace(/^warn$/, "warning"),
-  );
+  const data = parseStructuredMessage(message);
   const fields = [
     event_time ?? data.timestamp,
     hostname ?? data.hostname,
-    application ?? data.app,
+    application ?? data.application,
     pid,
     msgid,
     structured,
@@ -46,7 +27,7 @@ export default function ingest(input) {
   return {
     line,
     parsed: [
-      number <= 191 ? number % 8 : level,
+      number <= 191 ? number % 8 : (data.severity ?? -1),
       number <= 191 ? Math.floor(number / 8) : -1,
       ...fields,
       message,

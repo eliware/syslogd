@@ -17,6 +17,8 @@ The response contains a maximum of 100 records in chronological order.
 
 Use the `previous` value as the `before` query parameter to read older records.
 Use each cursor without changing its contents.
+If no older matching records remain, the API returns `null` for `previous`.
+A page with 100 records can include `previous` when older matches exist.
 
 ## Follow messages
 
@@ -40,6 +42,7 @@ Use the same filters for history and live requests.
 
 Separate multiple values with commas for name, address, transport, and syslog code filters.
 The API accepts a maximum of 24 values for each filter.
+A filtered live stream skips nonmatching records, then sends later matches without querying earlier rows again.
 
 ## Responses
 

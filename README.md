@@ -72,7 +72,10 @@ Configure elid before you expose the dashboard. The dashboard restricts access t
 Set `PORT` to set the server port. It defaults to `1090` and accepts integers from `1` through `65535`. Set `LOG_LEVEL` to control application log output. It defaults to `info` and accepts `error`, `warn`, `info`, `http`, `verbose`, `debug`, or `silly`. Startup rejects an invalid `PORT` value before it opens a connection. Startup rejects other `LOG_LEVEL` values.
 
 Set `SYSLOG_PORT` to change the collector port.
-Set the `MYSQL_` values for your MariaDB server. See the [configuration guide](docs/web-application.md#configuration) for details.
+Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and `MYSQL_DATABASE` for your MariaDB server.
+Set `MYSQL_SSL=true` to verify its certificate and hostname.
+Set `MYSQL_TLS_CA_FILE` when it uses a private certificate authority.
+See the [configuration guide](docs/web-application.md#configuration) for details.
 Initialize the database with `schema.sql` before starting the app.
 
 ## Commands

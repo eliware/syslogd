@@ -50,11 +50,11 @@ Copy `.env.example` to `.env`, then uncomment or edit its values.
 | `MYSQL_DATABASE`       | `syslog`    | Database name.                                      |
 | `MYSQL_TLS`            | `false`     | Verify the database certificate when set to `true`. |
 | `SYSLOGD_API_TOKEN`    | Empty       | Optional token for API access.                      |
-| `ELID_ISSUER`          | Empty       | EliD issuer URL for dashboard sign-in.              |
-| `ELID_CLIENT_ID`       | Empty       | EliD client ID for dashboard sign-in.               |
-| `ELID_CLIENT_SECRET`   | Empty       | EliD client secret for dashboard sign-in.           |
+| `ELID_ISSUER`          | Empty       | elid issuer URL for dashboard sign-in.              |
+| `ELID_CLIENT_ID`       | Empty       | elid client ID for dashboard sign-in.               |
+| `ELID_CLIENT_SECRET`   | Empty       | elid client secret for dashboard sign-in.           |
 | `ELID_REDIRECT_URI`    | Empty       | Callback URL for dashboard sign-in.                 |
-| `ELID_ALLOWED_SUBJECT` | Empty       | EliD subject with dashboard access.                 |
+| `ELID_ALLOWED_SUBJECT` | Empty       | elid subject with dashboard access.                 |
 
 All settings in the second table are optional for startup. Dashboard sign-in requires all five `ELID_` settings.
 
@@ -99,7 +99,7 @@ They do not change the runtime server configuration.
 Set `SYSLOGD_API_TOKEN` on the server and client to the same long random value.
 If the server has no token, only browser sessions can read logs.
 Keep the token private. The token grants read access to all dashboard logs.
-The browser requires EliD.
+The browser requires elid.
 
 Set `SYSLOGD_API_URL` to the server URL. The default is `http://127.0.0.1:1090`.
 Use HTTPS for remote servers.
@@ -135,16 +135,16 @@ The [log API guide](log-api.md) describes the HTTP routes and filters.
 
 ## Dashboard
 
-The dashboard requires an EliD confidential client with the `openid` and `profile` scopes.
+The dashboard requires an elid confidential client with the `openid` and `profile` scopes.
 Set the client callback to a public URL, such as `https://syslogd.example.com/auth/callback`.
 Set `ELID_ISSUER` to the issuer URL.
 Set `ELID_CLIENT_ID` and `ELID_CLIENT_SECRET` to the registered client credentials.
 Set `ELID_REDIRECT_URI` to an HTTPS callback URL. HTTP is allowed only for localhost and 127.0.0.1.
 
-Set `ELID_ALLOWED_SUBJECT` to the verified EliD subject that may view logs.
+Set `ELID_ALLOWED_SUBJECT` to the verified elid subject that may view logs.
 Keep these values in the server environment or an ignored `.env` file.
 
-The dashboard redirects visitors to EliD when they have no session.
+The dashboard redirects visitors to elid when they have no session.
 After sign-in, it displays the latest 100 messages and scrolls to the newest message.
 The live stream appends new messages and follows them when the reader is near the newest message.
 Scroll to the top to load the previous 100 messages.
@@ -170,8 +170,8 @@ The server serves the app page, built browser files, public assets, API example,
 | Method | Path                               | Result                                                   |
 | ------ | ---------------------------------- | -------------------------------------------------------- |
 | `GET`  | `/`                                | Serves the dashboard after sign-in.                      |
-| `GET`  | `/auth/login`                      | Starts EliD sign-in.                                     |
-| `GET`  | `/auth/callback`                   | Verifies the EliD response.                              |
+| `GET`  | `/auth/login`                      | Starts elid sign-in.                                     |
+| `GET`  | `/auth/callback`                   | Verifies the elid response.                              |
 | `POST` | `/auth/logout`                     | Ends the local session.                                  |
 | `GET`  | `/api/logs`                        | Returns a page of logs.                                  |
 | `GET`  | `/api/logs/live`                   | Streams new logs using server sent events.               |

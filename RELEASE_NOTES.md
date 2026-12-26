@@ -1,20 +1,21 @@
 # Release Notes
 
-## 25.0.0 — 2026-12-25
+## 26.0.0 — 2026-12-26
 
 ### Changed
 
-- Update shared dependencies to 25.0.0.
+- Update shared dependencies to 26.0.0.
 - Remove the development deployment target and send notifications for push and version tag events.
 - Confirm that no Windows support claims or Windows-specific tests remain.
 - Pause live log writes when the response buffer fills, and reconnect the CLI after transient stream failures.
+- Use lowercase eliware and elid project names in reader-facing text.
 
 ## 24.0.0 — 2026-12-21
 
 ### Changed
 
 - Update shared dependencies to 24.0.0.
-- Require HTTPS for remote EliD callbacks.
+- Require HTTPS for remote elid callbacks.
 
 ## 21.0.0 — 2026-12-19
 
@@ -42,7 +43,7 @@
 - Store parsed messages in daily MariaDB tables.
 - Bound database writes by encoded bytes and continue after rejected rows.
 - Redact known credentials before storage with `@eliware/common`.
-- Provide a responsive EliD dashboard with live messages and earlier records.
+- Provide a responsive elid dashboard with live messages and earlier records.
 - Add severity colors, filters, a timeline, JSON details, and export controls.
 - Provide `syslog-cli` for read-only history and live messages.
 - Color CLI timestamps by severity in terminal output.

@@ -1,6 +1,6 @@
 {
   "id": "/",
-  "name": "Eliware Syslog",
+  "name": "eliware syslog",
   "short_name": "Syslogd",
   "description": "View and follow system log messages.",
   "start_url": "/",

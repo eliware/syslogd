@@ -1,12 +1,12 @@
-version: "25.0"
-description: Requirements for the Eliware syslogd web application.
+version: "26.0"
+description: Requirements for the eliware syslogd web application.
 directives:
   - id: E-1090.0
     dos:
       - Provide a Node.js web application with public assets and documented routes.
-      - Use Eliware ID E-1090 as the default web port.
+      - Use eliware ID E-1090 as the default web port.
       - Describe the syslog collector purpose and the verified repository metadata.
-      - Require an allowed EliD subject to access logs.
+      - Require an allowed elid subject to access logs.
       - Show recent logs and stream new messages to the dashboard.
       - Load earlier logs when the reader reaches the top.
       - Pause live response writes until the response drains when the write buffer fills.

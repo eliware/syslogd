@@ -15,6 +15,8 @@ Collects raw syslog messages through TCP and UDP and stores them in daily MySQL 
 - [Troubleshooting](#troubleshooting)
 - [Security](#security)
 - [Configuration](#configuration)
+- [Commands](#commands)
+- [Exit codes](#exit-codes)
 - [Routes](#routes)
 - [Assets](#assets)
 - [Development server](#development-server)
@@ -29,7 +31,7 @@ Collects raw syslog messages through TCP and UDP and stores them in daily MySQL 
 Run the syslogd web application on port `1090`.
 The collector receives TCP and UDP messages on port `514` by default.
 It masks known credentials before it stores messages in daily MariaDB tables.
-The authenticated dashboard shows recent messages and follows new messages live. Open the root page and sign in with the allowed EliD account.
+The authenticated dashboard shows recent messages and follows new messages live. Open the root page and sign in with the allowed elid account.
 Read the [web application guide](docs/README.md) for setup and operation details.
 
 The package keywords are `log-collector`, `mysql`, `nodejs`, `syslog`, `system-service`, `tcp`, and `udp`.
@@ -63,7 +65,7 @@ Check the [web application guide](docs/web-application.md#troubleshooting) for s
 ## Security
 
 Keep credentials, private data, and runtime state out of Git. Store secret values in an approved secret store.
-Configure EliD before you expose the dashboard. The dashboard restricts access to the configured subject.
+Configure elid before you expose the dashboard. The dashboard restricts access to the configured subject.
 
 ## Configuration
 
@@ -72,6 +74,18 @@ Set `PORT` to set the server port. It defaults to `1090` and accepts integers fr
 Set `SYSLOG_PORT` to change the collector port.
 Set the `MYSQL_` values for your MariaDB server. See the [configuration guide](docs/web-application.md#configuration) for details.
 Initialize the database with `schema.sql` before starting the app.
+
+## Commands
+
+Run `npm run syslog-cli -- logs` to read stored messages.
+Run `npm run syslog-cli -- logs --follow` to keep reading the live stream.
+Run `npm run syslog-cli -- --help` to read command help.
+
+## Exit codes
+
+The `syslog-cli` command returns code `0` when it finishes without an error.
+It returns code `1` when the log API rejects authentication or a request fails.
+It returns code `2` when the command receives invalid arguments.
 
 ## Routes
 

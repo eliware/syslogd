@@ -36,7 +36,7 @@ export default function createDashboardAuth(environment, clientFactory = createE
     !origin.startsWith("http://localhost:") &&
     !origin.startsWith("http://127.0.0.1:")
   ) {
-    throw new Error("Use HTTPS for remote EliD callbacks.");
+    throw new Error("Use HTTPS for remote elid callbacks.");
   }
   const secure = origin?.startsWith("https:") ? "; Secure" : "";
   const store = createSessionStore();

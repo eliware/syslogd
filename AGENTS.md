@@ -41,6 +41,11 @@ Run multiple test files with `npm test -- tests/path/to/first.test.mjs tests/pat
 Prevent repeated full-suite runs during development.
 Run the full `npm test` suite for final validation before a commit.
 
+## CLI
+
+Run `npm run syslog-cli -- --help` to read command help.
+Run `npm run syslog-cli -- --version` to check the package version.
+
 ## Web
 
 Keep route, asset, build, and deployment guidance aligned with maintained code and workflows.

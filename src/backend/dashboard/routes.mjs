@@ -110,7 +110,6 @@ export default function registerDashboardRoutes(
           }
         }
         if (
-          !rows.length &&
           watermark &&
           (watermark.table > current.table ||
             (watermark.table === current.table && BigInt(watermark.id) > BigInt(current.id)))

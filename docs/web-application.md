@@ -40,24 +40,24 @@ Copy `.env.example` to `.env`, then uncomment or edit its values.
 | `PORT`      | No       | `1090`  | An integer from `1` through `65535`.                             |
 | `LOG_LEVEL` | No       | `info`  | `error`, `warn`, `info`, `http`, `verbose`, `debug`, or `silly`. |
 
-| Name                   | Default     | Purpose                                                        |
-| ---------------------- | ----------- | -------------------------------------------------------------- |
-| `SYSLOG_PORT`          | `514`       | TCP and UDP collector port, from 1 through 65535.              |
-| `MYSQL_HOST`           | `localhost` | MariaDB server address.                                        |
-| `MYSQL_PORT`           | `3306`      | MariaDB server port, from 1 through 65535.                     |
-| `MYSQL_USER`           | `syslog`    | MariaDB account name.                                          |
-| `MYSQL_PASSWORD`       | Empty       | MariaDB account password.                                      |
-| `MYSQL_DATABASE`       | `syslog`    | Database name.                                                 |
-| `MYSQL_SSL`            | `false`     | Accepts `true` or `false`. Verifies the certificate when true. |
-| `MYSQL_TLS_CA_FILE`    | Empty       | Optional CA file path. Requires `MYSQL_SSL=true`.              |
-| `SYSLOGD_API_TOKEN`    | Empty       | Optional token for API access.                                 |
-| `ELID_ISSUER`          | Empty       | elid issuer URL for dashboard sign-in.                         |
-| `ELID_CLIENT_ID`       | Empty       | elid client ID for dashboard sign-in.                          |
-| `ELID_CLIENT_SECRET`   | Empty       | elid client secret for dashboard sign-in.                      |
-| `ELID_REDIRECT_URI`    | Empty       | Callback URL for dashboard sign-in.                            |
-| `ELID_ALLOWED_SUBJECT` | Empty       | elid subject with dashboard access.                            |
+| Name                   | Required | Default     | Purpose                                                        |
+| ---------------------- | -------- | ----------- | -------------------------------------------------------------- |
+| `SYSLOG_PORT`          | No       | `514`       | TCP and UDP collector port, from 1 through 65535.              |
+| `MYSQL_HOST`           | No       | `localhost` | MariaDB server address.                                        |
+| `MYSQL_PORT`           | No       | `3306`      | MariaDB server port, from 1 through 65535.                     |
+| `MYSQL_USER`           | No       | `syslog`    | MariaDB account name.                                          |
+| `MYSQL_PASSWORD`       | No       | Empty       | MariaDB account password.                                      |
+| `MYSQL_DATABASE`       | No       | `syslog`    | Database name.                                                 |
+| `MYSQL_SSL`            | No       | `false`     | Accepts `true` or `false`. Verifies the certificate when true. |
+| `MYSQL_TLS_CA_FILE`    | No       | Empty       | Optional CA file path. Requires `MYSQL_SSL=true`.              |
+| `SYSLOGD_API_TOKEN`    | No       | Empty       | Optional token for API access.                                 |
+| `ELID_ISSUER`          | No       | Empty       | elid issuer URL for dashboard sign-in.                         |
+| `ELID_CLIENT_ID`       | No       | Empty       | elid client ID for dashboard sign-in.                          |
+| `ELID_CLIENT_SECRET`   | No       | Empty       | elid client secret for dashboard sign-in.                      |
+| `ELID_REDIRECT_URI`    | No       | Empty       | Callback URL for dashboard sign-in.                            |
+| `ELID_ALLOWED_SUBJECT` | No       | Empty       | elid subject with dashboard access.                            |
 
-All settings in the second table are optional for startup. Dashboard sign-in requires all five `ELID_` settings.
+All settings in this table are optional for startup. Dashboard sign-in requires all five `ELID_` settings.
 
 Use an account with `CREATE`, `INSERT`, and `SELECT` privileges on the database.
 Set `MYSQL_SSL=true` to verify the database certificate and hostname.

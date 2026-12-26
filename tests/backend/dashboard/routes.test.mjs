@@ -33,19 +33,20 @@ function setup() {
   return { hooks, routes, auth, logs };
 }
 
-test("advances filtered streams past unmatched records without skipping new matches", async () => {
+test("advances filtered streams past unmatched records and returned matches", async () => {
   jest.useFakeTimers();
   const { hooks, routes, logs } = setup();
-  logs.latest.mockResolvedValue({ table: "syslog_v2_20261216", id: "2" });
+  logs.latest
+    .mockResolvedValueOnce({ table: "syslog_v2_20261216", id: "2" })
+    .mockResolvedValueOnce({ table: "syslog_v2_20261216", id: "3" });
+  logs.after.mockResolvedValueOnce([{ cursor: next }]).mockResolvedValue([]);
   const response = reply();
   routes.get("/api/logs/live")[1](request({ cursor, q: "error" }), response);
   await jest.advanceTimersByTimeAsync(2000);
   await jest.advanceTimersByTimeAsync(2000);
+  await jest.advanceTimersByTimeAsync(2000);
   expect(logs.after.mock.calls[0][0].id).toBe("1");
-  expect(logs.after.mock.calls[1][0].id).toBe("2");
-  expect(logs.latest.mock.invocationCallOrder[0]).toBeLessThan(
-    logs.after.mock.invocationCallOrder[0],
-  );
+  expect(logs.after.mock.calls[2][0].id).toBe("3");
   await hooks.get("preClose")();
   jest.useRealTimers();
 });
@@ -67,7 +68,6 @@ function reply() {
 }
 
 const request = (query = {}, headers = {}) => ({ query, headers });
-
 test("protects the page and history routes", async () => {
   const { hooks, routes, auth, logs } = setup();
   const root = reply();

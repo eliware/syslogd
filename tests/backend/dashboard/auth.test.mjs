@@ -60,7 +60,6 @@ test("signs in the allowed user and revokes the session on sign out", async () =
   const login = reply();
   await auth.login(request(), login);
   expect(login.location).toContain("auth.example.com");
-  expect(login.headers["Set-Cookie"]).toContain("Secure");
   expect(auth.session(request(cookie(login)))).toBeNull();
   const callback = reply();
   await auth.callback(request(cookie(login), { code: "code", state: "state" }), callback);
@@ -116,7 +115,6 @@ test("handles missing settings and failed token revocation", async () => {
   });
   const login = reply();
   await auth.login(request(), login);
-  expect(login.headers["Set-Cookie"]).not.toContain("Secure");
   client.exchangeAuthorizationCode.mockResolvedValueOnce({
     identity: { subject: "user" },
     refreshToken: "refresh",

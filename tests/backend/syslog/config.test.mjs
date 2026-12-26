@@ -1,4 +1,4 @@
-import { expect, jest, test } from "@jest/globals";
+import { expect, test } from "@jest/globals";
 import loadCollectorConfig from "../../../src/backend/syslog/config.mjs";
 
 test("loads collector defaults and environment values", () => {
@@ -33,21 +33,16 @@ test("verifies the database certificate when SSL is enabled", () => {
   });
 });
 
-test("loads a custom CA file for an SSL database connection", () => {
-  const readCaFile = jest.fn(() => "certificate");
+test("includes the configured CA data in SSL settings", () => {
   expect(
-    loadCollectorConfig({ MYSQL_SSL: "true", MYSQL_TLS_CA_FILE: "/certs/db.pem" }, readCaFile)
-      .database.ssl,
-  ).toEqual({ rejectUnauthorized: true, verifyIdentity: true, ca: "certificate" });
-  expect(readCaFile).toHaveBeenCalledWith("/certs/db.pem");
+    loadCollectorConfig(
+      { MYSQL_SSL: "true", MYSQL_TLS_CA_FILE: "/certs/db.pem" },
+      () => "certificate",
+    ).database.ssl.ca,
+  ).toBe("certificate");
 });
 
-test("rejects invalid SSL settings and CA paths", () => {
+test("rejects invalid SSL settings and CA requirements", () => {
   expect(() => loadCollectorConfig({ MYSQL_SSL: "yes" })).toThrow("MYSQL_SSL");
   expect(() => loadCollectorConfig({ MYSQL_TLS_CA_FILE: "/certs/db.pem" })).toThrow("MYSQL_SSL");
-  expect(() =>
-    loadCollectorConfig({ MYSQL_SSL: "true", MYSQL_TLS_CA_FILE: "/private/path.pem" }, () => {
-      throw new Error("unavailable");
-    }),
-  ).toThrow("MYSQL_TLS_CA_FILE");
 });

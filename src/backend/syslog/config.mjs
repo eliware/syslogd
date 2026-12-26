@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
+import readCaFile from "./ca-file.mjs";
 
-export default function loadCollectorConfig(environment, readCaFile = readFileSync) {
+export default function loadCollectorConfig(environment, readFile) {
   const port = Number(environment.SYSLOG_PORT ?? 514);
   const databasePort = Number(environment.MYSQL_PORT ?? 3306);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -15,14 +15,9 @@ export default function loadCollectorConfig(environment, readCaFile = readFileSy
   if (environment.MYSQL_TLS_CA_FILE && environment.MYSQL_SSL !== "true") {
     throw new RangeError("MYSQL_TLS_CA_FILE requires MYSQL_SSL=true");
   }
-  let ca;
-  if (environment.MYSQL_TLS_CA_FILE) {
-    try {
-      ca = readCaFile(environment.MYSQL_TLS_CA_FILE);
-    } catch {
-      throw new Error("Could not read MYSQL_TLS_CA_FILE");
-    }
-  }
+  const ca = environment.MYSQL_TLS_CA_FILE
+    ? readCaFile(environment.MYSQL_TLS_CA_FILE, readFile)
+    : undefined;
   return {
     port,
     database: {

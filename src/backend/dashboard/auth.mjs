@@ -1,15 +1,6 @@
 import { createEliDClient } from "@eliware/elid-client";
 import createSessionStore from "./sessions.mjs";
-
-const cookieName = "syslogd_session";
-
-function readCookie(request) {
-  return (request.headers.cookie ?? "")
-    .split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(cookieName + "="))
-    ?.slice(cookieName.length + 1);
-}
+import createCookies from "./cookies.mjs";
 
 export default function createDashboardAuth(environment, clientFactory = createEliDClient) {
   const configured =
@@ -38,19 +29,12 @@ export default function createDashboardAuth(environment, clientFactory = createE
   ) {
     throw new Error("Use HTTPS for remote elid callbacks.");
   }
-  const secure = origin?.startsWith("https:") ? "; Secure" : "";
+  const cookies = createCookies(origin);
   const store = createSessionStore();
   const transactions = createSessionStore({ evictOldest: true });
 
-  function setCookie(reply, key, age) {
-    reply.header(
-      "Set-Cookie",
-      `${cookieName}=${key}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure}`,
-    );
-  }
-
   function session(request) {
-    const value = store.get(readCookie(request));
+    const value = store.get(cookies.read(request));
     return value?.subject ? value : null;
   }
 
@@ -58,9 +42,9 @@ export default function createDashboardAuth(environment, clientFactory = createE
     if (!client) return reply.code(503).send("Authentication is not configured.");
     try {
       const { authorizationUrl, transaction } = await client.createAuthorizationRequest();
-      store.consume(readCookie(request));
-      transactions.consume(readCookie(request));
-      setCookie(reply, transactions.create({ transaction }, 300000), 300);
+      store.consume(cookies.read(request));
+      transactions.consume(cookies.read(request));
+      cookies.set(reply, transactions.create({ transaction }, 300000), 300);
       return reply.redirect(authorizationUrl);
     } catch {
       return reply.code(503).send("Authentication is unavailable.");
@@ -68,8 +52,8 @@ export default function createDashboardAuth(environment, clientFactory = createE
   }
 
   async function callback(request, reply) {
-    const pending = transactions.consume(readCookie(request));
-    setCookie(reply, "", 0);
+    const pending = transactions.consume(cookies.read(request));
+    cookies.set(reply, "", 0);
     if (!client || !pending?.transaction) return reply.code(401).send("Sign-in expired.");
     try {
       const { code, state, error } = request.query;
@@ -87,7 +71,7 @@ export default function createDashboardAuth(environment, clientFactory = createE
         { subject: tokens.identity.subject, refreshToken: tokens.refreshToken },
         duration * 1000,
       );
-      setCookie(reply, key, duration);
+      cookies.set(reply, key, duration);
       return reply.redirect("/");
     } catch {
       return reply.code(401).send("Sign-in failed.");
@@ -96,9 +80,9 @@ export default function createDashboardAuth(environment, clientFactory = createE
 
   async function logout(request, reply) {
     if (!origin || request.headers.origin !== origin) return reply.code(403).send("Access denied.");
-    const value = store.consume(readCookie(request));
-    transactions.consume(readCookie(request));
-    setCookie(reply, "", 0);
+    const value = store.consume(cookies.read(request));
+    transactions.consume(cookies.read(request));
+    cookies.set(reply, "", 0);
     if (value?.refreshToken) {
       try {
         await client.revokeToken(value.refreshToken, "refresh_token");

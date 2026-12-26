@@ -84,7 +84,7 @@ Run `npm run syslog-cli -- --help` to read command help.
 ## Exit codes
 
 The `syslog-cli` command returns code `0` when it finishes without an error.
-It returns code `1` when the log API rejects authentication or a request fails.
+It returns code `1` when the token is missing or the log API request fails.
 It returns code `2` when the command receives invalid arguments.
 
 ## Routes

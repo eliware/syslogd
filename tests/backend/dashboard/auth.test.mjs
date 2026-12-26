@@ -132,7 +132,7 @@ test("handles missing settings and failed token revocation", async () => {
   expect(empty.location).toBe("/auth/login");
 });
 
-test("uses the default EliD client factory", () => {
+test("uses the default elid client factory", () => {
   expect(createDashboardAuth(environment).session(request())).toBeNull();
 });
 

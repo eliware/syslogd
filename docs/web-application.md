@@ -40,26 +40,30 @@ Copy `.env.example` to `.env`, then uncomment or edit its values.
 | `PORT`      | No       | `1090`  | An integer from `1` through `65535`.                             |
 | `LOG_LEVEL` | No       | `info`  | `error`, `warn`, `info`, `http`, `verbose`, `debug`, or `silly`. |
 
-| Name                   | Default     | Purpose                                             |
-| ---------------------- | ----------- | --------------------------------------------------- |
-| `SYSLOG_PORT`          | `514`       | TCP and UDP collector port.                         |
-| `MYSQL_HOSTNAME`       | `localhost` | MariaDB server address.                             |
-| `MYSQL_PORT`           | `3306`      | MariaDB server port.                                |
-| `MYSQL_USERNAME`       | `syslog`    | MariaDB account name.                               |
-| `MYSQL_PASSWORD`       | Empty       | MariaDB account password.                           |
-| `MYSQL_DATABASE`       | `syslog`    | Database name.                                      |
-| `MYSQL_TLS`            | `false`     | Verify the database certificate when set to `true`. |
-| `SYSLOGD_API_TOKEN`    | Empty       | Optional token for API access.                      |
-| `ELID_ISSUER`          | Empty       | elid issuer URL for dashboard sign-in.              |
-| `ELID_CLIENT_ID`       | Empty       | elid client ID for dashboard sign-in.               |
-| `ELID_CLIENT_SECRET`   | Empty       | elid client secret for dashboard sign-in.           |
-| `ELID_REDIRECT_URI`    | Empty       | Callback URL for dashboard sign-in.                 |
-| `ELID_ALLOWED_SUBJECT` | Empty       | elid subject with dashboard access.                 |
+| Name                   | Default     | Purpose                                                        |
+| ---------------------- | ----------- | -------------------------------------------------------------- |
+| `SYSLOG_PORT`          | `514`       | TCP and UDP collector port, from 1 through 65535.              |
+| `MYSQL_HOST`           | `localhost` | MariaDB server address.                                        |
+| `MYSQL_PORT`           | `3306`      | MariaDB server port, from 1 through 65535.                     |
+| `MYSQL_USER`           | `syslog`    | MariaDB account name.                                          |
+| `MYSQL_PASSWORD`       | Empty       | MariaDB account password.                                      |
+| `MYSQL_DATABASE`       | `syslog`    | Database name.                                                 |
+| `MYSQL_SSL`            | `false`     | Accepts `true` or `false`. Verifies the certificate when true. |
+| `MYSQL_TLS_CA_FILE`    | Empty       | Optional CA file path. Requires `MYSQL_SSL=true`.              |
+| `SYSLOGD_API_TOKEN`    | Empty       | Optional token for API access.                                 |
+| `ELID_ISSUER`          | Empty       | elid issuer URL for dashboard sign-in.                         |
+| `ELID_CLIENT_ID`       | Empty       | elid client ID for dashboard sign-in.                          |
+| `ELID_CLIENT_SECRET`   | Empty       | elid client secret for dashboard sign-in.                      |
+| `ELID_REDIRECT_URI`    | Empty       | Callback URL for dashboard sign-in.                            |
+| `ELID_ALLOWED_SUBJECT` | Empty       | elid subject with dashboard access.                            |
 
 All settings in the second table are optional for startup. Dashboard sign-in requires all five `ELID_` settings.
 
 Use an account with `CREATE`, `INSERT`, and `SELECT` privileges on the database.
-Set `MYSQL_TLS=true` to verify the database certificate and hostname.
+Set `MYSQL_SSL=true` to verify the database certificate and hostname.
+Set `MYSQL_TLS_CA_FILE` when the database uses a private certificate authority.
+For Docker Compose, provide the CA file inside the container and set `MYSQL_TLS_CA_FILE` to its container path.
+
 Run `mariadb < schema.sql` with an administrative account to create the default database.
 If you use a different database name, create that database before startup.
 Set `MYSQL_PASSWORD` to the account password when the account requires one.

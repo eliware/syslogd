@@ -17,7 +17,7 @@ export default function createSyslogListeners({
   let tcpReady = false;
   let udpReady = false;
   let tcpOpen = false;
-  let udpOpen = false;
+  let udpCreated = false;
 
   function accept(socket) {
     sockets.add(socket);
@@ -28,6 +28,20 @@ export default function createSyslogListeners({
     socket.on("end", decoder.end);
     socket.on("close", () => sockets.delete(socket));
     socket.on("error", (error) => log.error("TCP socket error", { error: error.message }));
+  }
+
+  function receiveDatagram(message, source) {
+    onMessage({
+      transport: "udp",
+      address: source.address,
+      port: source.port,
+      line: message.toString("utf8"),
+    });
+  }
+
+  function onUdpError(error) {
+    udpReady = false;
+    log.error("UDP listener error", { error: error.message });
   }
 
   async function start() {
@@ -43,22 +57,12 @@ export default function createSyslogListeners({
     tcpReady = true;
 
     udp = datagrams.createSocket("udp4");
-    udp.on("message", (message, source) =>
-      onMessage({
-        transport: "udp",
-        address: source.address,
-        port: source.port,
-        line: message.toString("utf8"),
-      }),
-    );
-    udp.on("error", (error) => {
-      udpReady = false;
-      log.error("UDP listener error", { error: error.message });
-    });
+    udpCreated = true;
+    udp.on("message", receiveDatagram);
+    udp.on("error", onUdpError);
     const udpListening = once(udp, "listening");
     udp.bind(tcp.address().port, host);
     await udpListening;
-    udpOpen = true;
     udpReady = true;
   }
 
@@ -66,9 +70,25 @@ export default function createSyslogListeners({
     for (const socket of sockets) socket.destroy();
     const closing = [];
     if (tcpOpen) closing.push(new Promise((resolve) => tcp.close(resolve)));
-    if (udpOpen) closing.push(new Promise((resolve) => udp.close(resolve)));
+    if (udpCreated) {
+      const socket = udp;
+      udpCreated = false;
+      closing.push(
+        new Promise((resolve) => {
+          const done = () => {
+            socket.off("message", receiveDatagram);
+            socket.off("error", onUdpError);
+            resolve();
+          };
+          try {
+            socket.close(done);
+          } catch {
+            done();
+          }
+        }),
+      );
+    }
     tcpOpen = false;
-    udpOpen = false;
     tcpReady = false;
     udpReady = false;
     await Promise.all(closing);

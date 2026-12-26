@@ -8,13 +8,17 @@ test("finds the latest stored identifier across empty daily tables", async () =>
   const pool = {
     query: jest
       .fn()
-      .mockResolvedValueOnce([[{ name: "syslog_v2_20261215" }, { name: "syslog_v2_20261216" }]])
-      .mockResolvedValueOnce([[{ id: null }]])
-      .mockResolvedValueOnce([[{ id: "42" }]]),
+      .mockResolvedValueOnce([[{ name: "syslog_v2_20261215" }, { name: "syslog_v2_20261216" }]]),
   };
   const reader = createLogReader(pool);
+  pool.query.mockResolvedValueOnce([[{ table_name: "syslog_v2_20261215", id: "42" }]]);
   expect(await reader.latest()).toEqual({ table: "syslog_v2_20261215", id: "42" });
-  pool.query.mockResolvedValue([[]]);
+  expect(pool.query.mock.calls[1][0]).toContain("UNION ALL");
+  expect(pool.query.mock.calls[1][0]).toContain("syslog_v2_20261216");
+  pool.query.mockResolvedValueOnce([[{ name: "syslog_v2_20261216" }]]);
+  pool.query.mockResolvedValueOnce([[]]);
+  expect(await reader.latest()).toBeNull();
+  pool.query.mockResolvedValueOnce([[]]);
   expect(await reader.latest()).toBeNull();
 });
 
@@ -43,7 +47,7 @@ test("reads across daily tables in both directions", async () => {
   await reader.after({ table: "syslog_v2_20261216", id: "3" });
 });
 
-test("returns a cursor for a full page and an empty stream position", async () => {
+test("returns a previous cursor only when older rows exist", async () => {
   const pool = { query: jest.fn().mockResolvedValue([[]]), execute: jest.fn() };
   const reader = createLogReader(pool);
   expect(decode((await reader.history(null)).live).id).toBe("0");
@@ -52,6 +56,12 @@ test("returns a cursor for a full page and an empty stream position", async () =
     Array.from({ length: 100 }, (_, index) => ({ id: String(100 - index) })),
   ]);
   const page = await reader.history(null);
-  expect(decode(page.previous).id).toBe("1");
+  expect(page.previous).toBeNull();
   expect(page.rows).toHaveLength(100);
+  pool.execute.mockResolvedValue([
+    Array.from({ length: 101 }, (_, index) => ({ id: String(101 - index) })),
+  ]);
+  const older = await reader.history(null);
+  expect(decode(older.previous).id).toBe("2");
+  expect(older.rows).toHaveLength(100);
 });

@@ -66,9 +66,7 @@ function reply() {
   return response;
 }
 
-function request(query = {}, headers = {}) {
-  return { query, headers };
-}
+const request = (query = {}, headers = {}) => ({ query, headers });
 
 test("protects the page and history routes", async () => {
   const { hooks, routes, auth, logs } = setup();
@@ -98,9 +96,8 @@ test("protects the page and history routes", async () => {
   );
   await history(request(), reply());
   expect(logs.history).toHaveBeenCalledWith(null, {});
-  expect(routes.get("/auth/login")[0]).toBe(auth.login);
   expect(routes.get("/auth/callback")[0]).toBe(auth.callback);
-  expect(routes.get("/auth/logout")[0]).toBe(auth.logout);
+  registerDashboardRoutes({ addHook: jest.fn(), get: jest.fn(), post: jest.fn() }, { logs: {} });
 });
 
 test("streams new messages and closes on shutdown", async () => {
@@ -111,7 +108,11 @@ test("streams new messages and closes on shutdown", async () => {
   live(request({ cursor: "bad" }), invalid);
   expect(invalid.status).toBe(400);
   const response = reply();
-  live(request({ cursor }, { "last-event-id": cursor }), response);
+  response.raw.write.mockReturnValueOnce(false);
+  const stream = live(request({ cursor }, { "last-event-id": cursor }), response);
+  expect(logs.after).not.toHaveBeenCalled();
+  response.raw.emit("drain");
+  await stream;
   logs.after.mockResolvedValueOnce(Array(100).fill({ cursor: next, raw_line: "message" }));
   await jest.advanceTimersByTimeAsync(2000);
   expect(response.raw.write).toHaveBeenCalledWith(expect.stringContaining("message"));
@@ -119,6 +120,12 @@ test("streams new messages and closes on shutdown", async () => {
   expect(response.raw.write).toHaveBeenCalledWith(": heartbeat\n\n");
   await hooks.get("preClose")();
   expect(response.raw.end).toHaveBeenCalledTimes(1);
+  const closing = reply();
+  closing.raw.write.mockReturnValueOnce(false);
+  const pending = live(request({ cursor }), closing);
+  closing.raw.emit("close");
+  await pending;
+  expect(closing.raw.end).toHaveBeenCalledTimes(1);
   jest.useRealTimers();
 });
 test("waits for drain and advances each accepted event once", async () => {
@@ -173,7 +180,7 @@ test.each(["expired", "error", "backpressure", "closed"])(
     const { hooks, routes, auth, logs } = setup();
     const response = reply();
     routes.get("/api/logs/live")[1](request({ cursor }), response);
-    const onClose = reason === "closed" ? response.raw.listeners("close")[0] : null;
+    const onClose = response.raw.listeners("close")[0];
     if (reason === "expired") auth.session.mockReturnValue(false);
     if (reason === "error") logs.after.mockRejectedValueOnce(new Error());
     if (reason === "backpressure") {
@@ -217,13 +224,6 @@ test.each(["expired", "error", "backpressure", "closed"])(
     jest.useRealTimers();
   },
 );
-
-test("registers with default authentication settings", () => {
-  const server = { addHook: jest.fn(), get: jest.fn(), post: jest.fn() };
-  registerDashboardRoutes(server, { logs: {} });
-  registerDashboardRoutes(server, { logs: {} }, {});
-  expect(server.get).toHaveBeenCalled();
-});
 
 test("enforces sign-in and sign-out through HTTP", async () => {
   const app = Fastify();

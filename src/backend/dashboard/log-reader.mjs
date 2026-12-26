@@ -22,35 +22,39 @@ export default function createLogReader(pool) {
     return rows.map((row) => ({ ...row, cursor: encode(table, row.id) }));
   }
 
-  async function read(cursor, forward, query) {
+  async function read(cursor, forward, query, limit = 100) {
     const tables = await listTables();
     if (!forward) tables.reverse();
     const rows = [];
     for (const table of tables) {
       if (cursor && (forward ? table < cursor.table : table > cursor.table)) continue;
       const id = cursor?.table === table ? cursor.id : forward ? "0" : "18446744073709551615";
-      rows.push(...(await readTable(table, id, forward, 100 - rows.length, query)));
-      if (rows.length === 100) break;
+      rows.push(...(await readTable(table, id, forward, limit - rows.length, query)));
+      if (rows.length === limit) break;
     }
     return rows;
   }
 
   async function history(cursor, query) {
-    const rows = await read(cursor, false, query);
+    const rows = (await read(cursor, false, query, 101)).reverse();
+    const page = rows.slice(-100);
     return {
-      rows: rows.reverse(),
-      live: rows.at(-1)?.cursor ?? encode(getTableName(), "0"),
-      previous: rows.length === 100 ? rows[0].cursor : null,
+      rows: page,
+      live: page.at(-1)?.cursor ?? encode(getTableName(), "0"),
+      previous: rows.length > 100 ? page[0].cursor : null,
     };
   }
 
   async function latest() {
     const tables = await listTables();
-    for (const table of tables.reverse()) {
-      const [rows] = await pool.query(`SELECT CAST(MAX(id) AS CHAR) AS id FROM \`${table}\``);
-      if (rows[0]?.id != null) return { table, id: rows[0].id };
-    }
-    return null;
+    if (!tables.length) return null;
+    const candidates = tables
+      .map((table) => `SELECT '${table}' AS table_name, MAX(id) AS id FROM \`${table}\``)
+      .join(" UNION ALL ");
+    const [rows] = await pool.query(
+      `SELECT table_name, CAST(id AS CHAR) AS id FROM (${candidates}) AS daily_latest WHERE id IS NOT NULL ORDER BY table_name DESC LIMIT 1`,
+    );
+    return rows[0] ? { table: rows[0].table_name, id: rows[0].id } : null;
   }
 
   return { history, latest, after: (cursor, query) => read(cursor, true, query) };

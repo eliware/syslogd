@@ -61,7 +61,7 @@ export default function registerDashboardRoutes(
     return database.logs.history(cursor, request.query);
   });
 
-  server.get("/api/logs/live", { preHandler: authorize }, (request, reply) => {
+  server.get("/api/logs/live", { preHandler: authorize }, async (request, reply) => {
     const cursor = decodeCursor(request.headers["last-event-id"] ?? request.query.cursor);
     if (!cursor) return reply.code(400).send({ error: "Invalid cursor." });
     reply.hijack();
@@ -72,7 +72,6 @@ export default function registerDashboardRoutes(
       Connection: "keep-alive",
       "X-Accel-Buffering": "no",
     });
-    response.write(": connected\n\n");
     let current = cursor;
     const filtered = Boolean(buildFilter(request.query).sql);
     let timer;
@@ -128,6 +127,10 @@ export default function registerDashboardRoutes(
     streams.add(close);
     response.on("close", onClose);
     response.on("error", onError);
+    if (!response.write(": connected\n\n")) {
+      await waitForDrain(response, () => closed);
+      if (closed) return;
+    }
     timer = setTimeout(poll, 2000);
   });
 

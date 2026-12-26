@@ -10,11 +10,11 @@ function createFakeNetwork(failure) {
     queueMicrotask(() => tcp.emit(failure === "tcp" ? "error" : "listening", new Error("bind"))),
   );
   tcp.address = () => ({ port: 1234 });
-  tcp.close = (done) => done();
+  tcp.close = jest.fn((done) => done());
   udp.bind = jest.fn(() =>
     queueMicrotask(() => udp.emit(failure === "udp" ? "error" : "listening", new Error("bind"))),
   );
-  udp.close = (done) => done();
+  udp.close = jest.fn((done) => done());
   return {
     tcp,
     udp,
@@ -69,4 +69,21 @@ test.each(["tcp", "udp"])("cleans up after a %s bind failure", async (failure) =
   await expect(listeners.start()).rejects.toThrow("bind");
   await listeners.stop();
   expect(listeners.isReady()).toBe(false);
+  expect(fake.tcp.close).toHaveBeenCalledTimes(failure === "udp" ? 1 : 0);
+  expect(fake.udp.close).toHaveBeenCalledTimes(failure === "udp" ? 1 : 0);
+});
+
+test("stops after a UDP close error", async () => {
+  const fake = createFakeNetwork();
+  const listeners = createSyslogListeners({
+    port: 1514,
+    onMessage: jest.fn(),
+    log: { error: jest.fn() },
+    ...fake,
+  });
+  await listeners.start();
+  fake.udp.close.mockImplementation(() => {
+    throw new Error("already closed");
+  });
+  await listeners.stop();
 });

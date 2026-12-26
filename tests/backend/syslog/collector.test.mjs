@@ -140,7 +140,9 @@ test("retains partial progress and skips rejected rows before retrying", async (
   await fixture.collector.start();
   for (const line of ["first", "oversized", "second", "third"]) fixture.send(line);
   await expect(fixture.collector.stop()).rejects.toThrow("Unable to flush");
+  expect(fixture.database.write).toHaveBeenCalledTimes(3);
   await fixture.collector.stop();
+  expect(fixture.database.write).toHaveBeenCalledTimes(5);
   expect(saved).toEqual(["first", "second", "third"]);
   expect(fixture.log.error).toHaveBeenCalledWith("Syslog row exceeds database limits");
 });

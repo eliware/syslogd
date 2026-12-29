@@ -27,6 +27,7 @@
 
 ### Fixed
 
+- Preserve concurrent matches during filtered history reads and live polls across daily tables.
 - Show a previous page only when older matches exist.
 - Keep all matches across full live pages and skip records that do not match the filters.
 - Ignore invalid saved searches so the dashboard can start.

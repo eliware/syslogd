@@ -31,7 +31,11 @@ The server checks `Last-Event-ID` first.
 If the header lacks a valid ID, the server uses the query cursor.
 If both checks fail, the server returns HTTP 400.
 
-If history has no matches, the live cursor points to the latest stored record.
+Before a filtered history request or live poll, the server records the latest stored ID.
+If filtered history has no matches, the live cursor uses that ID.
+A full live page advances only to the last message it sends.
+A shorter page can skip unmatched records through that ID.
+Later matches remain available to later polls.
 If the database has no records, the cursor starts at zero for the current day.
 
 ## Filter records

@@ -99,6 +99,7 @@ export default function registerDashboardRoutes(
     async function poll() {
       if (!canRead(request)) return close();
       try {
+        const watermark = filtered ? await database.logs.latest(current) : null;
         const rows = await database.logs.after(current, request.query);
         if (closed) return;
         for (const row of rows) {
@@ -109,8 +110,8 @@ export default function registerDashboardRoutes(
             if (closed) return;
           }
         }
-        const watermark = filtered && rows.length < 100 ? await database.logs.latest() : null;
         if (
+          rows.length < 100 &&
           watermark &&
           (watermark.table > current.table ||
             (watermark.table === current.table && BigInt(watermark.id) > BigInt(current.id)))

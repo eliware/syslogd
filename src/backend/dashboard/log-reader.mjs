@@ -36,18 +36,19 @@ export default function createLogReader(pool) {
   }
 
   async function history(cursor, query) {
+    const day = getTableName();
+    const watermark = buildFilter(query).sql ? await latest() : null;
     const rows = (await read(cursor, false, query, 101)).reverse();
     const page = rows.slice(-100);
-    const watermark = page.length ? null : await latest();
     return {
       rows: page,
-      live: page.at(-1)?.cursor ?? encode(watermark?.table ?? getTableName(), watermark?.id ?? "0"),
+      live: page.at(-1)?.cursor ?? encode(watermark?.table ?? day, watermark?.id ?? "0"),
       previous: rows.length > 100 ? page[0].cursor : null,
     };
   }
 
-  async function latest() {
-    const tables = await listTables();
+  async function latest(cursor) {
+    const tables = (await listTables()).filter((table) => !cursor || table >= cursor.table);
     if (!tables.length) return null;
     const candidates = tables
       .map((table) => `SELECT '${table}' AS table_name, MAX(id) AS id FROM \`${table}\``)

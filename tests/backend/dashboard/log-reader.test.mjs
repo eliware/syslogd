@@ -71,11 +71,95 @@ test("starts an empty history stream after the latest stored row", async () => {
     query: jest
       .fn()
       .mockResolvedValueOnce([[{ name: "syslog_v2_20261216" }]])
-      .mockResolvedValueOnce([[{ name: "syslog_v2_20261216" }]])
-      .mockResolvedValueOnce([[{ table_name: "syslog_v2_20261216", id: "88" }]]),
+      .mockResolvedValueOnce([[{ table_name: "syslog_v2_20261216", id: "88" }]])
+      .mockResolvedValueOnce([[{ name: "syslog_v2_20261216" }]]),
     execute: jest.fn().mockResolvedValue([[]]),
   };
   const page = await createLogReader(pool).history(null, { hostname: "no-match" });
   expect(page.rows).toEqual([]);
   expect(decode(page.live)).toEqual({ table: "syslog_v2_20261216", id: "88" });
 });
+
+import { EventEmitter } from "node:events";
+import registerRoutes from "../../../src/backend/dashboard/routes.mjs";
+
+test.each(["empty history", "short poll", "full page", "daily rollover"])(
+  "delivers concurrent matches once after %s",
+  async (scenario) => {
+    jest.useFakeTimers();
+    const day = "syslog_v2_20261229";
+    const tomorrow = "syslog_v2_20261230";
+    const tables = new Map([[day, [false]]]);
+    const starts = [];
+    let insert = scenario === "empty history";
+    const pool = {
+      async query(sql) {
+        if (sql.includes("information_schema"))
+          return [[...tables.keys()].map((name) => ({ name }))];
+        const [table_name, rows] = [...tables].at(-1);
+        return [[{ table_name, id: String(rows.length) }]];
+      },
+      async execute(sql, [id, term]) {
+        const table = sql.split("`")[1];
+        const forward = sql.includes("id >");
+        if (forward) starts.push([table, Number(id)]);
+        expect(term).toBe("error");
+        const matches = tables
+          .get(table)
+          .flatMap((match, i) =>
+            match && (forward ? i + 1 > Number(id) : i + 1 < Number(id))
+              ? [{ id: String(i + 1) }]
+              : [],
+          );
+        if (insert) {
+          insert = false;
+          if (scenario === "daily rollover") tables.set(tomorrow, [true]);
+          else tables.get(day).push(true);
+        }
+        return [matches.slice(0, Number(sql.split("LIMIT ")[1]))];
+      },
+    };
+    const handlers = new Map();
+    const server = {
+      get: (path, ...args) => handlers.set(path, args.at(-1)),
+      post: jest.fn(),
+      addHook: (name, fn) => handlers.set(name, fn),
+    };
+    registerRoutes(server, { logs: createLogReader(pool) }, {}, () => ({ session: () => true }));
+    const raw = Object.assign(new EventEmitter(), {
+      writeHead: jest.fn(),
+      write: jest.fn(() => true),
+      end: jest.fn(),
+    });
+    try {
+      const query = { q: "error" };
+      const page = await handlers.get("/api/logs")({ query });
+      const count = scenario === "full page" ? 101 : scenario === "empty history" ? 0 : 1;
+      if (count) {
+        tables.get(day).push(...Array(count).fill(true), false);
+        insert = true;
+      }
+      await handlers.get("/api/logs/live")(
+        { headers: {}, query: { ...query, cursor: page.live } },
+        { raw, hijack: jest.fn() },
+      );
+      await jest.advanceTimersByTimeAsync(8000);
+      const events = raw.write.mock.calls
+        .filter(([s]) => s.startsWith("id:"))
+        .map(([s]) => decode(s.split("\n")[0].slice(4)));
+      const expected = Array.from({ length: count }, (_, i) => ({ table: day, id: String(i + 2) }));
+      expected.push(
+        scenario === "daily rollover"
+          ? { table: tomorrow, id: "1" }
+          : { table: day, id: String(count ? count + 3 : 2) },
+      );
+      expect(events).toEqual(expected);
+      expect(starts[0]).toEqual([day, 1]);
+      expect(starts[1]).toEqual([day, count === 101 ? 101 : count ? 3 : 2]);
+      expect(starts.at(-1)).toEqual([expected.at(-1).table, Number(expected.at(-1).id)]);
+    } finally {
+      await handlers.get("preClose")();
+      jest.useRealTimers();
+    }
+  },
+);

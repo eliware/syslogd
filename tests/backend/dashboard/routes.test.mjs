@@ -43,7 +43,7 @@ test("advances filtered streams past unmatched records and returned matches", as
   await jest.advanceTimersByTimeAsync(2000);
   await jest.advanceTimersByTimeAsync(1);
   expect(logs.after.mock.calls[1][0].id).toBe("102");
-  expect(logs.latest).toHaveBeenCalledTimes(1);
+  expect(logs.latest).toHaveBeenCalledTimes(2);
   await hooks.get("preClose")();
   jest.useRealTimers();
 });

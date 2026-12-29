@@ -4,17 +4,34 @@
 
 ### Breaking changes
 
-- Rename the MariaDB settings to `MYSQL_HOST`, `MYSQL_USER`, and `MYSQL_SSL`.
-- Update environment files and Compose settings before upgrading.
+- Before you upgrade, replace `MYSQL_HOSTNAME` with `MYSQL_HOST` in environment files and Compose settings.
+- Replace `MYSQL_USERNAME` with `MYSQL_USER`.
+- Replace `MYSQL_TLS` with `MYSQL_SSL`.
 
 ### Changed
 
-- Update shared dependencies to 27.0.0.
-- Support private MariaDB certificate authorities with `MYSQL_TLS_CA_FILE`.
-- Keep dashboard live streams responsive when clients read slowly, and reconnect the CLI after transient failures.
-- Correct dashboard history paging and filtered live stream progress.
-- Separate dashboard cookie handling, syslog parsing, and CLI help into focused modules.
-- Document CLI commands and exit codes.
+- Support private MariaDB certificate authorities with `MYSQL_TLS_CA_FILE` and `MYSQL_SSL=true`.
+- Pause live writes when clients read slowly and release listeners when clients disconnect.
+- Reconnect the CLI after temporary failures from the last event it printed.
+- Stop CLI retries when authentication fails.
+- Use the query cursor when the client sends an invalid `Last-Event-ID`.
+- Start live streams at the latest stored record when history has no matches.
+- Update the app name to `eliware syslog`.
+- Document CLI commands, filters, exit codes, dashboard access, API cursors and asset routes.
+
+- Update shared dependencies to 27.0.0 and webpack to 5.114.5.
+- Remove automatic development deployment on push and keep tag deployments empty.
+- Separate cookie handling, cursor validation, certificate loading, message parsing, CLI filters and help into modules.
+- Expand regression tests and combine API response cases.
+- Update project directives and CLI guidance.
+
+### Fixed
+
+- Show a previous page only when older matches exist.
+- Keep all matches across full live pages and skip records that do not match the filters.
+- Ignore invalid saved searches so the dashboard can start.
+- Parse classic syslog headers with and without process IDs.
+- Release listener resources when a listener cannot open its port.
 
 ## 24.0.0 — 2026-12-21
 

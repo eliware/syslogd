@@ -15,4 +15,20 @@ test("persists, restores, and removes saved searches", () => {
   expect(apply.mock.calls[0][0].get("hostname")).toBe("demo");
   get("remove").click();
   expect(JSON.parse(win.localStorage.getItem("searches"))).toEqual([]);
+  win.prompt = () => "";
+  get("save").click();
+  get("saved").selectedIndex = 0;
+  get("saved").onchange();
+  get("remove").click();
 });
+
+test.each(["{", "{}", '[null, 2, ["bad"], ["ok", 2]]'])(
+  "ignores malformed saved searches from local storage",
+  (stored) => {
+    const { doc, win, get } = dom();
+    win.localStorage.setItem("searches", stored);
+    bindSavedSearches(doc, win, get("saved"), () => "", jest.fn());
+    expect(get("saved").length).toBe(1);
+    expect(win.localStorage.getItem("searches")).toBe("[]");
+  },
+);

@@ -1,5 +1,18 @@
 export default function bindSavedSearches(doc, win, saved, values, apply) {
-  const searches = JSON.parse(win.localStorage.getItem("searches") ?? "[]");
+  let searches;
+  try {
+    const stored = JSON.parse(win.localStorage.getItem("searches") ?? "[]");
+    searches = Array.isArray(stored)
+      ? stored.filter(
+          (entry) =>
+            Array.isArray(entry) &&
+            entry.length === 2 &&
+            entry.every((value) => typeof value === "string"),
+        )
+      : [];
+  } catch {
+    searches = [];
+  }
   function refresh() {
     saved.length = 1;
     for (const [name] of searches) saved.add(new win.Option(name, name));

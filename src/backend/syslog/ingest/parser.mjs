@@ -7,7 +7,7 @@ export default function parseMessage(line) {
   const modern = /^\d{1,3} (\S+) (\S+) (\S+) (\S+) (\S+) (-|(?:\[(?:\\.|[^\]\\])*\])+)(?: |$)/.exec(
     body,
   );
-  const classic = /^([A-Z][a-z]{2} +\d{1,2} \d\d:\d\d:\d\d) (\S+) ([^[: ]+)(?:\[(\d+)\])?: */.exec(
+  const classic = /^([A-Z][a-z]{2} +\d{1,2} \d\d:\d\d:\d\d) (\S+) ([^\s:]+?)(?:\[(\d+)\])?: */.exec(
     body,
   );
   const [header, eventTime, hostname, application, pid, msgid, structured] = modern ??

@@ -1,3 +1,4 @@
+import buildFilters from "./filters.mjs";
 import { parseArgs } from "node:util";
 const keys = {
   host: "hostname",
@@ -39,8 +40,7 @@ export default function options(args) {
   if (positionals.length !== 1 || positionals[0] !== "logs") throw Error();
   const limit = Number(values.limit ?? 100);
   if (!Number.isInteger(limit) || limit < 1 || limit > 10000) throw Error();
-  const params = new URLSearchParams();
-  for (const [key, field] of Object.entries(keys)) if (values[key]) params.set(field, values[key]);
+  let severity, minutes;
   if (values.severity !== undefined) {
     const codes = values.severity
       .toLowerCase()
@@ -51,14 +51,15 @@ export default function options(args) {
         if (index < 0) throw Error();
         return index - 1;
       });
-    params.set("severity", codes.join(","));
+    severity = codes.join(",");
   }
   if (values.since !== undefined) {
     const match = /^([1-9]\d{0,5})([mhd])$/.exec(values.since);
     if (!match) throw Error();
-    params.set("minutes", Number(match[1]) * { m: 1, h: 60, d: 1440 }[match[2]]);
+    minutes = Number(match[1]) * { m: 1, h: 60, d: 1440 }[match[2]];
   }
   if (values.transport && !["tcp", "udp"].includes(values.transport)) throw Error();
   if (values.facility && !/^(?:[0-9]|1[0-9]|2[0-3])$/.test(values.facility)) throw Error();
+  const params = buildFilters(values, keys, severity, minutes);
   return { params, limit, json: values.json, follow: values.follow };
 }

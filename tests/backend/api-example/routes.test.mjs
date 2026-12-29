@@ -18,33 +18,18 @@ function createServer() {
   return server;
 }
 
-test("validates the request and returns the declared response shape", async () => {
-  const app = createServer();
-  const result = await app.inject({
+test.each([
+  ["with", "?source=template", { description: "A sample API contract." }, { source: "template" }],
+  ["without", "", {}, {}],
+])("returns the example %s optional fields", async (_, query, fields, source) => {
+  const payload = { name: "Example item", ...fields };
+  const result = await createServer().inject({
     method: "POST",
-    url: "/api/examples/example-123?source=template",
-    payload: { name: "Example item", description: "A sample API contract." },
+    url: "/api/examples/example-123" + query,
+    payload,
   });
-
   expect(result.statusCode).toBe(200);
-  expect(result.json()).toEqual({
-    id: "example-123",
-    name: "Example item",
-    description: "A sample API contract.",
-    source: "template",
-  });
-});
-
-test("omits optional response fields when the request omits them", async () => {
-  const app = createServer();
-  const result = await app.inject({
-    method: "POST",
-    url: "/api/examples/example-123",
-    payload: { name: "Example item" },
-  });
-
-  expect(result.statusCode).toBe(200);
-  expect(result.json()).toEqual({ id: "example-123", name: "Example item" });
+  expect(result.json()).toEqual({ id: "example-123", ...payload, ...source });
 });
 
 test("rejects invalid body, path, and query fields", async () => {

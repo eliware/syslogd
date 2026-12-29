@@ -30,3 +30,8 @@ test.each([
   "logs --facility 24",
   "logs --transport invalid",
 ])("rejects %s", (input) => expect(() => options(input.split(" "))).toThrow());
+
+test("recognizes help and version requests", () => {
+  expect(options(["--help"])).toEqual({ help: true });
+  expect(options(["--version"])).toEqual({ version: true });
+});

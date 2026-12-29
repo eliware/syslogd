@@ -4,12 +4,10 @@ import createDashboardAuth from "../../../src/backend/dashboard/auth.mjs";
 import { expect, jest, test } from "@jest/globals";
 import registerDashboardRoutes from "../../../src/backend/dashboard/routes.mjs";
 import createCursorCodec from "../../../src/backend/dashboard/cursor.mjs";
-
 const { encode } = createCursorCodec();
 const cursor = encode("syslog_v2_20261216", "1");
 const next = encode("syslog_v2_20261216", "2");
 const third = encode("syslog_v2_20261216", "3");
-
 function setup() {
   const hooks = new Map();
   const routes = new Map();
@@ -32,7 +30,6 @@ function setup() {
   registerDashboardRoutes(server, { logs }, {}, () => auth);
   return { hooks, routes, auth, logs };
 }
-
 test("advances filtered streams past unmatched records and returned matches", async () => {
   jest.useFakeTimers();
   const { hooks, routes, logs } = setup();
@@ -66,7 +63,6 @@ function reply() {
   response.redirect = (path) => Object.assign(response, { location: path });
   return response;
 }
-
 const request = (query = {}, headers = {}) => ({ query, headers });
 test("protects the page and history routes", async () => {
   const { hooks, routes, auth, logs } = setup();
@@ -107,6 +103,10 @@ test("streams new messages and closes on shutdown", async () => {
   const invalid = reply();
   live(request({ cursor: "bad" }), invalid);
   expect(invalid.status).toBe(400);
+  const fallback = reply();
+  live(request({ cursor }, { "last-event-id": "bad" }), fallback);
+  expect(fallback.raw.writeHead).toHaveBeenCalledWith(200, expect.any(Object));
+  fallback.raw.emit("close");
   const response = reply();
   response.raw.write.mockReturnValueOnce(false);
   const stream = live(request({ cursor }, { "last-event-id": cursor }), response);
@@ -276,7 +276,7 @@ test("enforces sign-in and sign-out through HTTP", async () => {
   }
 });
 
-test("limits bearer access to log APIs", async () => {
+test("limits authorization access to log APIs", async () => {
   const app = Fastify();
   registerDashboardRoutes(
     app,

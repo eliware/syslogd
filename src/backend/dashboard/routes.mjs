@@ -62,7 +62,8 @@ export default function registerDashboardRoutes(
   });
 
   server.get("/api/logs/live", { preHandler: authorize }, async (request, reply) => {
-    const cursor = decodeCursor(request.headers["last-event-id"] ?? request.query.cursor);
+    const cursor =
+      decodeCursor(request.headers["last-event-id"]) ?? decodeCursor(request.query.cursor);
     if (!cursor) return reply.code(400).send({ error: "Invalid cursor." });
     reply.hijack();
     const response = reply.raw;

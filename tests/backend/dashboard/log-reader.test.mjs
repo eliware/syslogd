@@ -65,3 +65,17 @@ test("returns a previous cursor only when older rows exist", async () => {
   expect(decode(older.previous).id).toBe("2");
   expect(older.rows).toHaveLength(100);
 });
+
+test("starts an empty history stream after the latest stored row", async () => {
+  const pool = {
+    query: jest
+      .fn()
+      .mockResolvedValueOnce([[{ name: "syslog_v2_20261216" }]])
+      .mockResolvedValueOnce([[{ name: "syslog_v2_20261216" }]])
+      .mockResolvedValueOnce([[{ table_name: "syslog_v2_20261216", id: "88" }]]),
+    execute: jest.fn().mockResolvedValue([[]]),
+  };
+  const page = await createLogReader(pool).history(null, { hostname: "no-match" });
+  expect(page.rows).toEqual([]);
+  expect(decode(page.live)).toEqual({ table: "syslog_v2_20261216", id: "88" });
+});

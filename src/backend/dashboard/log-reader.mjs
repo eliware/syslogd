@@ -38,9 +38,10 @@ export default function createLogReader(pool) {
   async function history(cursor, query) {
     const rows = (await read(cursor, false, query, 101)).reverse();
     const page = rows.slice(-100);
+    const watermark = page.length ? null : await latest();
     return {
       rows: page,
-      live: page.at(-1)?.cursor ?? encode(getTableName(), "0"),
+      live: page.at(-1)?.cursor ?? encode(watermark?.table ?? getTableName(), watermark?.id ?? "0"),
       previous: rows.length > 100 ? page[0].cursor : null,
     };
   }

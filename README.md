@@ -34,8 +34,6 @@ It masks known credentials before it stores messages in daily MariaDB tables.
 The authenticated dashboard shows recent messages and follows new messages live. Open the root page and sign in with the allowed elid account.
 Read the [web application guide](docs/README.md) for setup and operation details.
 
-The package keywords are `log-collector`, `mysql`, `nodejs`, `syslog`, `system-service`, `tcp`, and `udp`.
-
 ## Requirements
 
 Use Node.js 26 or later. Use npm to install dependencies and run repository commands.
@@ -48,7 +46,7 @@ Run `npm ci` from the repository root.
 
 Follow the [web application guide](docs/README.md) to configure, build, and run the app. Read [release notes](RELEASE_NOTES.md) for version history.
 
-Run `npm run syslog-cli -- logs` to read messages from the API. See the [CLI guide](docs/web-application.md#cli).
+For CLI access, set the same `SYSLOGD_API_TOKEN` on the server and client. See the [CLI guide](docs/web-application.md#cli).
 
 ## Development
 
@@ -100,7 +98,7 @@ Store source assets in `public/`. See the [web application guide](docs/web-appli
 
 ## Development server
 
-Install Chrome with `npm run puppeteer` before browser checks. See [browser validation](docs/web-application.md#browser-validation).
+After the build, run `node bin/syslogd.mjs`. Open `http://localhost:1090/`.
 
 ## Build
 

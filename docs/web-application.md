@@ -20,7 +20,11 @@ This guide explains how to install, configure, run, and test the syslogd web app
 
 Install Node.js 26 or later. Install Docker only when you plan to run the container.
 
-Run these commands from the repository root:
+Before startup, [configure MariaDB](#configuration).
+For browser access, [configure elid](#dashboard).
+For CLI access, [configure the token](#cli).
+
+Run these commands from the repository root.
 
 ```sh
 npm ci
@@ -50,7 +54,7 @@ Copy `.env.example` to `.env`, then uncomment or edit its values.
 | `MYSQL_DATABASE`       | No       | `syslog`    | Database name.                                                 |
 | `MYSQL_SSL`            | No       | `false`     | Accepts `true` or `false`. Verifies the certificate when true. |
 | `MYSQL_TLS_CA_FILE`    | No       | Empty       | Optional CA file path. Requires `MYSQL_SSL=true`.              |
-| `SYSLOGD_API_TOKEN`    | No       | Empty       | Optional token for API access.                                 |
+| `SYSLOGD_API_TOKEN`    | No       | Empty       | The CLI requires this token to read all logs.                  |
 | `ELID_ISSUER`          | No       | Empty       | elid issuer URL for dashboard sign-in.                         |
 | `ELID_CLIENT_ID`       | No       | Empty       | elid client ID for dashboard sign-in.                          |
 | `ELID_CLIENT_SECRET`   | No       | Empty       | elid client secret for dashboard sign-in.                      |
@@ -108,6 +112,7 @@ The browser requires elid.
 Set `SYSLOGD_API_URL` to the server URL. The default is `http://127.0.0.1:1090`.
 Use HTTPS for remote servers.
 The CLI reads the repository `.env` file when it exists.
+If the repository lacks `.env`, the CLI reads `/eliware/syslogd/.env`.
 Set `SYSLOGD_ENV_PATH` to select a different file.
 
 Run `npm link` from the repository to install the command.
@@ -121,6 +126,16 @@ syslog-cli --help
 ```
 
 The CLI prints the latest 100 matching messages in chronological order by default.
+
+Use `--limit` to request 1 to 10000 records.
+Use `--since` with a positive integer and `m`, `h`, or `d` for minutes, hours, or days.
+Use `--severity` with comma-separated names or codes from 0 through 7.
+Use `--facility` with a code from 0 through 23.
+Use `--transport` with `tcp` or `udp`.
+
+Use `--host`, `--source`, and `--app` to match the hostname, sender address, and application.
+Use `--search` to require text in the stored line.
+Use `--exclude` to omit lines that contain the supplied text.
 
 Terminal output colors the timestamp by severity using the dashboard palette.
 Set `NO_COLOR` to disable colors.
@@ -159,7 +174,7 @@ Use the filters to select severity, host, application, source, `facility`, trans
 The chart and JSON export cover loaded records. Select a time interval on the chart to narrow the results.
 Select a message for formatted JSON or the stored line. Select a field to copy its value.
 
-The browser stores saved filters locally. Do not save sensitive terms.
+The browser stores saved filters locally. The dashboard ignores invalid entries and retains valid searches. Do not save sensitive terms.
 Pause the stream to inspect history. Continue to retrieve later records.
 
 Sessions live in server memory and expire after at most one hour.
@@ -180,6 +195,7 @@ The server serves the app page, built browser files, public assets, API example,
 | `GET`  | `/api/logs`                        | Returns a page of logs.                                  |
 | `GET`  | `/api/logs/live`                   | Streams new logs using server sent events.               |
 | `GET`  | `/client.js`                       | Serves `dist/client.js`.                                 |
+| `GET`  | `/bootstrap.min.css`               | Serves `dist/bootstrap.min.css`.                         |
 | `GET`  | `/styles.css`                      | Serves `public/styles.css`.                              |
 | `GET`  | `/service-worker.js`               | Serves `dist/service-worker.js`.                         |
 | `GET`  | `/manifest.webmanifest`            | Serves app install metadata.                             |

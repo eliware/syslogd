@@ -27,6 +27,13 @@ The response uses server-sent events.
 Each message includes a JSON record and an event ID.
 To continue a stream, send the last event ID in the `Last-Event-ID` header.
 
+The server checks `Last-Event-ID` first.
+If the header lacks a valid ID, the server uses the query cursor.
+If both checks fail, the server returns HTTP 400.
+
+If history has no matches, the live cursor points to the latest stored record.
+If the database has no records, the cursor starts at zero for the current day.
+
 ## Filter records
 
 Use the same filters for history and live requests.
@@ -49,4 +56,4 @@ A filtered live stream skips nonmatching records, then sends later matches witho
 Each record includes its cursor, receipt time, transport, sender address, and stored line.
 The record also includes parsed fields when the collector can identify them.
 The API returns HTTP 401 when the request lacks valid authorization.
-The API returns HTTP 400 for an invalid cursor.
+The history route returns HTTP 400 for an invalid `before` cursor.

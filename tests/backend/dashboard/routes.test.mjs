@@ -33,17 +33,17 @@ function setup() {
 test("advances filtered streams past unmatched records and returned matches", async () => {
   jest.useFakeTimers();
   const { hooks, routes, logs } = setup();
-  logs.latest
-    .mockResolvedValueOnce({ table: "syslog_v2_20261216", id: "2" })
-    .mockResolvedValueOnce({ table: "syslog_v2_20261216", id: "3" });
-  logs.after.mockResolvedValueOnce([{ cursor: next }]).mockResolvedValue([]);
+  logs.latest.mockResolvedValue({ table: "syslog_v2_20261216", id: "150" });
+  const backlog = Array.from({ length: 100 }, (_, index) => ({
+    cursor: encode("syslog_v2_20261216", String(index + 3)),
+  }));
+  logs.after.mockResolvedValueOnce(backlog).mockResolvedValue([]);
   const response = reply();
   routes.get("/api/logs/live")[1](request({ cursor, q: "error" }), response);
   await jest.advanceTimersByTimeAsync(2000);
-  await jest.advanceTimersByTimeAsync(2000);
-  await jest.advanceTimersByTimeAsync(2000);
-  expect(logs.after.mock.calls[0][0].id).toBe("1");
-  expect(logs.after.mock.calls[2][0].id).toBe("3");
+  await jest.advanceTimersByTimeAsync(1);
+  expect(logs.after.mock.calls[1][0].id).toBe("102");
+  expect(logs.latest).toHaveBeenCalledTimes(1);
   await hooks.get("preClose")();
   jest.useRealTimers();
 });

@@ -1,6 +1,6 @@
 {
   "name": "@eliware/syslogd",
-  "version": "26.0.0",
+  "version": "27.0.0",
   "type": "module",
   "description": "Collects raw syslog messages through TCP and UDP and stores them in daily MySQL tables for system administrators.",
   "keywords": [
@@ -35,8 +35,8 @@
     "node": ">=26"
   },
   "dependencies": {
-    "@eliware/common": "^26.0.0",
-    "@eliware/elid-client": "^26.0.0",
+    "@eliware/common": "^27.0.0",
+    "@eliware/elid-client": "^27.0.0",
     "@mdi/js": "^7.4.47",
     "bootstrap": "^5.3.9",
     "dotenv": "^18.0.10",
@@ -46,9 +46,9 @@
     "puppeteer": "^26.3.0"
   },
   "devDependencies": {
-    "@eliware/test": "^26.0.0",
+    "@eliware/test": "^27.0.0",
     "jsdom": "^31.3.0",
-    "webpack": "^5.114.4",
+    "webpack": "^5.114.5",
     "webpack-cli": "^8.0.0"
   },
   "jest": {

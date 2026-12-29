@@ -1,25 +1,27 @@
 # Release Notes
 
-## 26.0.0 — 2026-12-26
+## 27.0.0 — 2026-12-29
 
 ### Breaking changes
 
-- Replace `MYSQL_HOSTNAME`, `MYSQL_USERNAME`, and `MYSQL_TLS` with `MYSQL_HOST`, `MYSQL_USER`, and `MYSQL_SSL`.
+- Rename the MariaDB settings to `MYSQL_HOST`, `MYSQL_USER`, and `MYSQL_SSL`.
 - Update environment files and Compose settings before upgrading.
 
 ### Changed
 
-- Update shared dependencies to 26.0.0.
-- Support private MariaDB certificate authorities with `MYSQL_TLS_CA_FILE` and `MYSQL_SSL=true`.
+- Update shared dependencies to 27.0.0.
+- Support private MariaDB certificate authorities with `MYSQL_TLS_CA_FILE`.
 - Keep dashboard live streams responsive when clients read slowly, and reconnect the CLI after transient failures.
-- Correct dashboard history paging and skip nonmatching records during filtered live streams.
+- Correct dashboard history paging and filtered live stream progress.
+- Separate dashboard cookie handling, syslog parsing, and CLI help into focused modules.
+- Document CLI commands and exit codes.
 
 ## 24.0.0 — 2026-12-21
 
 ### Changed
 
 - Update shared dependencies to 24.0.0.
-- Require HTTPS for remote elid callbacks.
+- Require HTTPS for remote EliD callbacks.
 
 ## 21.0.0 — 2026-12-19
 
@@ -47,7 +49,7 @@
 - Store parsed messages in daily MariaDB tables.
 - Bound database writes by encoded bytes and continue after rejected rows.
 - Redact known credentials before storage with `@eliware/common`.
-- Provide a responsive elid dashboard with live messages and earlier records.
+- Provide a responsive EliD dashboard with live messages and earlier records.
 - Add severity colors, filters, a timeline, JSON details, and export controls.
 - Provide `syslog-cli` for read-only history and live messages.
 - Color CLI timestamps by severity in terminal output.

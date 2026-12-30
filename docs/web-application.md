@@ -12,6 +12,7 @@ This guide explains how to install, configure, run, and test the syslogd web app
 - [Browser app and offline behavior](#browser-app-and-offline-behavior)
 - [Browser validation](#browser-validation)
 - [Container](#container)
+- [Upgrade and rollback](#upgrade-and-rollback)
 - [Project layout](#project-layout)
 - [Validate changes](#validate-changes)
 - [Troubleshooting](#troubleshooting)
@@ -138,10 +139,12 @@ syslog-cli logs --search timeout --json
 syslog-cli --help
 ```
 
+The CLI writes results to standard output and errors to standard error.
+The CLI returns code 0 on success.
 The CLI prints the latest 100 matching messages in chronological order by default.
 
 Use `--limit` to request 1 to 10000 records.
-Use `--since` with a positive integer and `m`, `h`, or `d` for minutes, hours, or days.
+Use `--since` with an integer from 1 through 999999 and `m`, `h`, or `d` for minutes, hours, or days.
 
 Use `--severity` with comma-separated names or codes from 0 through 7.
 The codes match `emergency`, `alert`, `critical`, `error`, `warning`, `notice`, `info`, and `debug` in that order.
@@ -277,7 +280,7 @@ Install Chrome for Puppeteer once:
 npm run puppeteer
 ```
 
-Start the server in one terminal. Run the screenshot or audit commands in a different terminal.
+Run these commands with the local fixture.
 
 ```sh
 npm run screenshots
@@ -296,7 +299,6 @@ The Puppeteer audit passes when each browser check passes. Lighthouse records ca
 The screenshot and browser checks use a local fixture by default.
 Set `WEB_URL` only when the target supports an authenticated browser session.
 These browser checks run outside `npm test` and CI.
-Stop the server after browser validation.
 
 ## Container
 
@@ -308,6 +310,9 @@ docker compose up --build -d
 
 Open `http://localhost:1090/` to view the app.
 Compose publishes port `1090` on `0.0.0.0`, so the container listens on all host network interfaces.
+Compose also publishes TCP and UDP on all interfaces at `SYSLOG_PORT` (default `514`).
+Compose defaults to `mysql` for `MYSQL_HOST`. Set the address of your database before startup.
+
 The Docker image exposes container port `1090`.
 Use your host firewall and network rules to limit access when required.
 Compose checks both `/health` and `/ready` every 30 seconds.
@@ -316,6 +321,32 @@ Stop the container with `docker compose down`.
 You can also build an image with `docker build -t syslogd .`.
 The image uses Node.js 26 and runs the server as the unprivileged `node` user.
 Both container stages use the `ghcr.io/eliware/centos10-node26` base image.
+
+## Upgrade and rollback
+
+Version 27.0.1 uses the same daily tables, configuration names, authentication rules and cursor format as 27.0.0.
+Existing rows keep their IDs. New rows use Snowflake IDs in the existing unsigned integer column.
+Keep IDs as strings in clients. Some IDs are larger than `Number.MAX_SAFE_INTEGER`.
+No schema migration applies.
+
+Before you change versions, save the current application and configuration in a protected location.
+Pause senders that can queue messages. The collector cannot accept messages while it is offline.
+Stop the current instance with Ctrl+C or `docker compose stop web`.
+The collector tries to write pending records before it closes the database connection.
+If shutdown fails, check the logs for write failures.
+
+Install the target version with the [startup steps](#get-started) or [container steps](#container).
+Run only one collector for the database.
+Check that `/health` and `/ready` return HTTP 200.
+Sign in again and start `syslog-cli logs --follow`.
+Send a synthetic message through each transport. Check the live stream and stored history before you enable regular traffic.
+
+If validation fails, stop the new instance.
+Restore the 27.0.0 application and its saved configuration.
+Keep the existing tables and their automatic ID counters.
+Start 27.0.0 and repeat the health and message checks.
+Version 27.0.0 assigns IDs through the database and polls for live updates.
+After rollback, read history again to get a cursor for stored messages.
 
 ## Project layout
 

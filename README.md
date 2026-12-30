@@ -28,10 +28,9 @@ Collects raw syslog messages through TCP and UDP and stores them in daily MySQL 
 
 ## Features
 
-Run the syslogd web application on port `1090`.
 The collector receives TCP and UDP messages on port `514` by default.
 It masks known credentials before it stores messages in daily MariaDB tables.
-The authenticated dashboard shows recent messages and follows new messages live. Open the root page and sign in with the allowed elid account.
+The authenticated dashboard shows recent messages and follows new messages live.
 Read the [web application guide](docs/README.md) for setup and operation details.
 
 ## Requirements
@@ -111,7 +110,7 @@ Run `npm run build` to create the browser bundles in `dist/`.
 ## Deployment
 
 Build the local container with `docker compose up --build -d`. The application listens on port `1090`.
-Use your host firewall and network rules to limit access when required.
+See the [upgrade and rollback guide](docs/web-application.md#upgrade-and-rollback).
 
 ## Support
 

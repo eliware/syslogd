@@ -2,7 +2,7 @@
 
 ## Project
 
-See README.md for repository purpose, ownership, and scope.
+The syslogd application collects, redacts, stores and streams syslog messages.
 
 ## Scope and boundaries
 

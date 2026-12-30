@@ -71,8 +71,12 @@ Set `PORT` to set the server port. It defaults to `1090` and accepts integers fr
 
 Set `SYSLOG_PORT` to change the collector port.
 Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and `MYSQL_DATABASE` for your MariaDB server.
-Set `MYSQL_SSL=true` to verify its certificate and hostname.
-Set `MYSQL_TLS_CA_FILE` when it uses a private certificate authority.
+
+Set `MYSQL_SSL=true` to verify the database certificate and hostname.
+The only valid values for `MYSQL_SSL` are `true` and `false`. The default is `false`.
+If the database uses a private certificate authority, set `MYSQL_TLS_CA_FILE` to its certificate file.
+`MYSQL_TLS_CA_FILE` requires `MYSQL_SSL=true`.
+
 See the [configuration guide](docs/web-application.md#configuration) for details.
 Initialize the database with `schema.sql` before starting the app.
 

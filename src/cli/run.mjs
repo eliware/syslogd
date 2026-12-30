@@ -1,7 +1,8 @@
 import followLogs from "./run/follow.mjs";
 import options from "./options.mjs";
 import formatLog from "./format-log.mjs";
-import help from "./help.mjs";
+import informational from "./informational.mjs";
+import useColor from "./color-policy.mjs";
 
 export default async function run(args, env, version, write, report, request, wait = delay) {
   let command;
@@ -11,8 +12,9 @@ export default async function run(args, env, version, write, report, request, wa
     report("Invalid arguments. Run syslog-cli --help.");
     return 2;
   }
-  if (command.help || command.version) {
-    write(command.help ? help : version);
+  const message = informational(command, version);
+  if (message !== undefined) {
+    write(message);
     return 0;
   }
   const token = env.SYSLOGD_API_TOKEN;
@@ -21,7 +23,7 @@ export default async function run(args, env, version, write, report, request, wa
     return 1;
   }
   const { params, limit, json, follow } = command;
-  const color = Boolean(process.stdout.isTTY && !("NO_COLOR" in env));
+  const color = useColor(process.stdout.isTTY, env);
   function print(row) {
     write(json ? JSON.stringify(row) : formatLog(row, color));
   }

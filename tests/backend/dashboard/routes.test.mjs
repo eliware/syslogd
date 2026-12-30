@@ -1,35 +1,15 @@
+import setup from "../../../test-fixtures/dashboard-routes.mjs";
+import concurrentStream from "../../../test-fixtures/concurrent-stream.mjs";
 import { EventEmitter } from "node:events";
 import Fastify from "fastify";
 import createDashboardAuth from "../../../src/backend/dashboard/auth.mjs";
 import { expect, jest, test } from "@jest/globals";
 import registerDashboardRoutes from "../../../src/backend/dashboard/routes.mjs";
 import createCursorCodec from "../../../src/backend/dashboard/cursor.mjs";
-const { encode } = createCursorCodec();
+const { encode, decode } = createCursorCodec();
 const cursor = encode("syslog_v2_20261216", "1");
 const next = encode("syslog_v2_20261216", "2");
 const third = encode("syslog_v2_20261216", "3");
-function setup() {
-  const hooks = new Map();
-  const routes = new Map();
-  const server = {
-    addHook: (name, handler) => hooks.set(name, handler),
-    get: (path, ...handlers) => routes.set(path, handlers),
-    post: (path, handler) => routes.set(path, [handler]),
-  };
-  const auth = {
-    session: jest.fn().mockReturnValue(true),
-    login: jest.fn(),
-    callback: jest.fn(),
-    logout: jest.fn(),
-  };
-  const logs = {
-    history: jest.fn().mockResolvedValue({ rows: [] }),
-    after: jest.fn().mockResolvedValue([]),
-    latest: jest.fn().mockResolvedValue(null),
-  };
-  registerDashboardRoutes(server, { logs }, {}, () => auth);
-  return { hooks, routes, auth, logs };
-}
 test("advances filtered streams past unmatched records and returned matches", async () => {
   jest.useFakeTimers();
   const { hooks, routes, logs } = setup();
@@ -278,3 +258,36 @@ test("limits authorization access to log APIs", async () => {
     await app.close();
   }
 });
+
+test.each(["empty history", "short poll", "full page", "daily rollover"])(
+  "delivers concurrent matches once after %s",
+  async (scenario) => {
+    jest.useFakeTimers();
+    const fixture = await concurrentStream(scenario);
+    try {
+      const { raw, count, starts, day, tomorrow } = await fixture.run();
+      const events = raw.write.mock.calls
+        .filter(([s]) => s.startsWith("id:"))
+        .map(([s]) => decode(s.split("\n")[0].slice(4)));
+      const expected = Array.from({ length: count }, (_, i) => ({ table: day, id: String(i + 2) }));
+      expected.push(
+        scenario === "daily rollover"
+          ? { table: tomorrow, id: "1" }
+          : { table: day, id: String(count ? count + 3 : 2) },
+      );
+      expect(events).toEqual(expected);
+      expect(starts[0]).toEqual([day, 1]);
+      expect(starts).toEqual(
+        count === 101
+          ? [
+              [day, 1],
+              [day, 101],
+            ]
+          : [[day, 1]],
+      );
+    } finally {
+      await fixture.close();
+      jest.useRealTimers();
+    }
+  },
+);

@@ -41,6 +41,13 @@ Run multiple test files with `npm test -- tests/path/to/first.test.mjs tests/pat
 Prevent repeated full-suite runs during development.
 Run the full `npm test` suite for final validation before a commit.
 
+## Database
+
+Mock database calls in unit tests.
+For integration tests, use a disposable local database with synthetic records.
+Run `eliware/galera-server` in standalone mode.
+After each run, remove the test database.
+
 ## CLI
 
 Run `npm run syslog-cli -- --help` to read command help.

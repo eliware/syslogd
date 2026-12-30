@@ -6,6 +6,8 @@
 
 - Send redacted messages directly to the dashboard and `syslog-cli logs --follow` without periodic database queries.
 - Use Snowflake IDs from `@eliware/common` for live messages and stored records.
+- Run one collector for each database. The collector reads the latest stored ID before it opens the syslog ports.
+- Describe the token, default URL, and `unknown` severity in `syslog-cli --help`.
 - Record receipt time before the database write.
 - Limit each live queue to 256 messages and continue from the last event ID.
 - Update the lockfile to use `electron-to-chromium` 1.5.516, `json-schema-traverse` 1.1.0 and `minimatch` 11.0.31.

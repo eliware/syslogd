@@ -116,3 +116,33 @@ test("recovers a committed insert after a lost acknowledgement", async () => {
   expect(await database.write("syslog_v2_20261230", rows)).toBe(1);
   await expect(database.write("syslog_v2_20261230", rows)).rejects.toBe(conflict);
 });
+
+test("keeps one stored record when the writer retries the same message", async () => {
+  const stored = new Map();
+  const pool = {
+    query: jest.fn().mockResolvedValue([[{ packetLimit: 10000 }]]),
+    async execute(sql, values) {
+      if (sql.startsWith("CREATE")) return;
+      const [id] = values;
+      if (sql.startsWith("SELECT raw_line")) return [[{ raw_line: stored.get(id)[5] }]];
+      if (stored.has(id)) throw Object.assign(Error(), { code: "ER_DUP_ENTRY" });
+      stored.set(id, [...values]);
+    },
+  };
+  const database = createSyslogDatabase({}, () => pool);
+  const row = {
+    id: "42",
+    received: 123,
+    transport: "tcp",
+    address: "127.0.0.1",
+    port: 1234,
+    line: "test",
+    parsed: [6, 1, ...Array(7).fill(null)],
+  };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    expect(await database.write("syslog_v2_20261230", [row])).toBe(1);
+    expect([...stored.values()]).toEqual([
+      ["42", 123, "tcp", "127.0.0.1", 1234, "test", 6, 1, ...Array(7).fill(null)],
+    ]);
+  }
+});

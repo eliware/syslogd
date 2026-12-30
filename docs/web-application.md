@@ -90,7 +90,11 @@ An octet-counted frame starts with its byte length and the byte `0x20`.
 The collector discards oversized TCP frames without storing their contents.
 
 The collector uses `@eliware/common` to redact known credentials before it queues each message.
-It stores only the result, with parsed fields. Retries use the same record.
+It stores only the result, with parsed fields.
+
+Each daily table uses the Snowflake ID as its primary key.
+Each retry uses the same table, ID, receipt time, and redacted line.
+After a duplicate key error, the writer checks the stored line before it accepts the first record in the batch.
 Pattern matching can miss secrets. Give access only to trusted operators.
 
 The dashboard omits older tables named `syslog_YYYYMMDD` because they can contain credentials.
@@ -122,7 +126,10 @@ If the repository lacks `.env`, the CLI reads `/eliware/syslogd/.env`.
 Set `SYSLOGD_ENV_PATH` to select a different file.
 
 Run `npm link` from the repository to install the command.
-Use `npm run syslog-cli -- logs` to run it directly.
+Run `syslog-cli logs [options]` after installation.
+To use npm, run `npm run syslog-cli -- logs [options]`.
+The `--` delimiter tells npm to pass the remaining arguments to the CLI.
+Omit the delimiter when you run `syslog-cli` directly.
 
 ```sh
 syslog-cli logs --limit 500 --severity error,critical --since 1h
@@ -135,7 +142,10 @@ The CLI prints the latest 100 matching messages in chronological order by defaul
 
 Use `--limit` to request 1 to 10000 records.
 Use `--since` with a positive integer and `m`, `h`, or `d` for minutes, hours, or days.
+
 Use `--severity` with comma-separated names or codes from 0 through 7.
+The codes match `emergency`, `alert`, `critical`, `error`, `warning`, `notice`, `info`, and `debug` in that order.
+Use `unknown` for messages without a recognized severity.
 Use `--facility` with a code from 0 through 23.
 Use `--transport` with `tcp` or `udp`.
 
@@ -336,6 +346,9 @@ Run `npm run lint`, `npm run audit`, and `npm run format:check` to run individua
 Run `npm run format` to apply the repository formatter.
 
 ## Troubleshooting
+
+If the collector cannot read the latest ID, check the database connection and the account privileges.
+After you restore access, start the server again and check `/ready`.
 
 If the server rejects `PORT`, set an integer from `1` through `65535`.
 If the server cannot open its port, stop the process that uses it or set a different port.

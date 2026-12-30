@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Clients can receive live messages before storage. A live event does not confirm a database write.
 - Send redacted messages directly to the dashboard and `syslog-cli logs --follow` without periodic database queries.
 - Use Snowflake IDs from `@eliware/common` for live messages and stored records.
 - Run one collector for each database. The collector reads the latest stored ID before it opens the syslog ports.
@@ -11,6 +12,20 @@
 - Record receipt time before the database write.
 - Limit each live queue to 256 messages and continue from the last event ID.
 - Update the lockfile to use `electron-to-chromium` 1.5.516, `json-schema-traverse` 1.1.0 and `minimatch` 11.0.31.
+- Separate collector IDs, queue writes, logout, CLI filters, output options and stream retries into focused modules.
+- Add tests for stream recovery, duplicate writes, clock changes, CLI behavior and logout.
+- Document database TLS options, Compose ports, CLI filters and recovery steps.
+
+### Fixed
+
+- Keep the same ID and receipt time on write retries. Check the stored line after a duplicate key error.
+- Use the latest stored ID at startup to keep new IDs in order after clock changes.
+
+### Migration
+
+- Keep the existing tables, configuration and authentication rules. No schema migration applies.
+- Keep IDs as decimal strings. Some IDs are larger than `Number.MAX_SAFE_INTEGER`.
+- For version changes, follow the [upgrade and rollback guide](docs/web-application.md#upgrade-and-rollback).
 
 ## 27.0.0 — 2026-12-29
 

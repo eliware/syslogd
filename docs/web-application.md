@@ -72,6 +72,12 @@ Run `mariadb < schema.sql` with an administrative account to create the default 
 If you use a different database name, create that database before startup.
 Set `MYSQL_PASSWORD` to the account password when the account requires one.
 
+Run one collector for each database.
+At startup, the collector reads the latest stored ID before it opens the syslog ports.
+It assigns each message a Snowflake ID and sends redacted matches directly to live readers.
+The dashboard and `syslog-cli logs --follow` receive messages before the database confirms storage.
+See the [log API guide](log-api.md#follow-messages) for recovery limits.
+
 The collector buffers messages and writes batches to tables named `syslog_v2_YYYYMMDD`.
 The app uses its local date to select the table.
 The collector retries failed writes and limits its queue to 10,000 messages.

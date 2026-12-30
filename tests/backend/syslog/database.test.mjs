@@ -20,6 +20,8 @@ test("checks the connection and writes parameterized batches to daily tables", a
   const table = "syslog_v2_20260102";
   const rows = [
     {
+      id: "1",
+      received: 123,
       transport: "udp",
       address: "127.0.0.1",
       port: 1234,
@@ -30,8 +32,8 @@ test("checks the connection and writes parameterized batches to daily tables", a
   await database.write(table, rows);
   await database.write(table, rows);
   expect(pool.execute).toHaveBeenLastCalledWith(
-    "INSERT INTO `syslog_v2_20260102` (transport, remote_address, remote_port, raw_line, severity, facility, event_time, hostname, application, pid, msgid, structured, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    ["udp", "127.0.0.1", 1234, "hello", ...Array(9).fill(null)],
+    "INSERT INTO `syslog_v2_20260102` (id, received_at, transport, remote_address, remote_port, raw_line, severity, facility, event_time, hostname, application, pid, msgid, structured, message) VALUES (?, FROM_UNIXTIME(CAST(? AS DECIMAL(16,0)) / 1000), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    ["1", 123, "udp", "127.0.0.1", 1234, "hello", ...Array(9).fill(null)],
   );
   expect(pool.execute).toHaveBeenCalledTimes(4);
   await expect(database.write("unsafe", rows)).rejects.toThrow("Invalid syslog table name");
@@ -63,7 +65,7 @@ test("splits rejected packets and returns only the committed prefix", async () =
   const count = await database.write("syslog_v2_20260102", rows);
   expect(count).toBeGreaterThan(0);
   expect(count).toBeLessThan(4);
-  expect(pool.execute.mock.calls.at(-1)[1]).toHaveLength(count * 13);
+  expect(pool.execute.mock.calls.at(-1)[1]).toHaveLength(count * 15);
   expect(pool.query).toHaveBeenCalledWith("SELECT @@max_allowed_packet AS packetLimit");
 });
 
@@ -95,4 +97,22 @@ test("rejects oversized rows and propagates transient failures", async () => {
   pool.execute.mockRejectedValueOnce(new Error("temporary"));
   await expect(database.write("syslog_v2_20260102", [row])).rejects.toThrow("temporary");
   expect(await database.write("syslog_v2_20260102", [row])).toBe(1);
+});
+
+test("recovers a committed insert after a lost acknowledgement", async () => {
+  const conflict = Object.assign(Error(), { code: "ER_DUP_ENTRY" });
+  const pool = {
+    query: jest.fn().mockResolvedValue([[{ packetLimit: 10000 }]]),
+    execute: jest
+      .fn()
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(conflict)
+      .mockResolvedValueOnce([[{ raw_line: "test" }]])
+      .mockRejectedValueOnce(conflict)
+      .mockResolvedValueOnce([[]]),
+  };
+  const database = createSyslogDatabase({}, () => pool);
+  const rows = [{ id: "42", received: 1, line: "test", parsed: [] }];
+  expect(await database.write("syslog_v2_20261230", rows)).toBe(1);
+  await expect(database.write("syslog_v2_20261230", rows)).rejects.toBe(conflict);
 });

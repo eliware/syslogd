@@ -81,6 +81,7 @@ test("starts an empty history stream after the latest stored row", async () => {
 });
 
 import { EventEmitter } from "node:events";
+import getRelay from "../../../src/backend/dashboard/relay.mjs";
 import registerRoutes from "../../../src/backend/dashboard/routes.mjs";
 
 test.each(["empty history", "short poll", "full page", "daily rollover"])(
@@ -115,6 +116,18 @@ test.each(["empty history", "short poll", "full page", "daily rollover"])(
           insert = false;
           if (scenario === "daily rollover") tables.set(tomorrow, [true]);
           else tables.get(day).push(true);
+          const [target, rows] = [...tables].at(-1);
+          const relay = getRelay(database);
+
+          const record = {
+            id: String(rows.length),
+            received: 0,
+            table: target,
+            line: "error",
+            parsed: [],
+          };
+          relay.publish(record);
+          relay.remove(record);
         }
         return [matches.slice(0, Number(sql.split("LIMIT ")[1]))];
       },
@@ -125,7 +138,8 @@ test.each(["empty history", "short poll", "full page", "daily rollover"])(
       post: jest.fn(),
       addHook: (name, fn) => handlers.set(name, fn),
     };
-    registerRoutes(server, { logs: createLogReader(pool) }, {}, () => ({ session: () => true }));
+    const database = { logs: createLogReader(pool) };
+    registerRoutes(server, database, {}, () => ({ session: () => true }));
     const raw = Object.assign(new EventEmitter(), {
       writeHead: jest.fn(),
       write: jest.fn(() => true),
@@ -155,8 +169,14 @@ test.each(["empty history", "short poll", "full page", "daily rollover"])(
       );
       expect(events).toEqual(expected);
       expect(starts[0]).toEqual([day, 1]);
-      expect(starts[1]).toEqual([day, count === 101 ? 101 : count ? 3 : 2]);
-      expect(starts.at(-1)).toEqual([expected.at(-1).table, Number(expected.at(-1).id)]);
+      expect(starts).toEqual(
+        count === 101
+          ? [
+              [day, 1],
+              [day, 101],
+            ]
+          : [[day, 1]],
+      );
     } finally {
       await handlers.get("preClose")();
       jest.useRealTimers();

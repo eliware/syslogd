@@ -47,8 +47,8 @@ export default function createLogReader(pool) {
     };
   }
 
-  async function latest(cursor) {
-    const tables = (await listTables()).filter((table) => !cursor || table >= cursor.table);
+  async function latest() {
+    const tables = await listTables();
     if (!tables.length) return null;
     const candidates = tables
       .map((table) => `SELECT '${table}' AS table_name, MAX(id) AS id FROM \`${table}\``)

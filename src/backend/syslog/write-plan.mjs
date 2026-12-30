@@ -1,6 +1,7 @@
 const insertColumns =
-  " (transport, remote_address, remote_port, raw_line, severity, facility, event_time, hostname, application, pid, msgid, structured, message) VALUES ";
-const rowSql = "(" + Array(13).fill("?").join(", ") + ")";
+  " (id, received_at, transport, remote_address, remote_port, raw_line, severity, facility, event_time, hostname, application, pid, msgid, structured, message) VALUES ";
+const rowSql =
+  "(?, FROM_UNIXTIME(CAST(? AS DECIMAL(16,0)) / 1000), " + Array(13).fill("?").join(", ") + ")";
 
 export default function planSyslogWrite(table, rows, maxPacket) {
   const prefix = "INSERT INTO `" + table + "`" + insertColumns;
@@ -9,7 +10,15 @@ export default function planSyslogWrite(table, rows, maxPacket) {
   let valueBytes = 0;
   let count = 0;
   for (const row of rows.slice(0, 500)) {
-    const fields = [row.transport, row.address, row.port, row.line, ...row.parsed];
+    const fields = [
+      row.id,
+      row.received,
+      row.transport,
+      row.address,
+      row.port,
+      row.line,
+      ...row.parsed,
+    ];
     const fieldBytes = fields.reduce(
       (total, value) =>
         total +

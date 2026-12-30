@@ -1,3 +1,4 @@
+import getRelay from "../src/backend/dashboard/relay.mjs";
 import ingest from "../src/backend/syslog/ingest.mjs";
 import Fastify from "fastify";
 import { resolve } from "node:path";
@@ -8,7 +9,7 @@ import createCursorCodec from "../src/backend/dashboard/cursor.mjs";
 export default async function startDashboardFixture() {
   const { encode } = createCursorCodec();
   const table = "syslog_v2_20261216";
-  let pending = [];
+
   function message(id) {
     const row = {
       id: String(id),
@@ -50,15 +51,12 @@ export default async function startDashboardFixture() {
             previous: encode(table, 101),
             live: encode(table, 200),
           },
-    after: async () => {
-      const messages = pending;
-      pending = [];
-      return messages;
-    },
+    after: async () => [],
   };
   const server = Fastify();
   const noop = async () => {};
-  registerDashboardRoutes(server, { logs }, {}, () => ({
+  const database = { logs };
+  registerDashboardRoutes(server, database, {}, () => ({
     session: () => true,
     login: noop,
     callback: noop,
@@ -66,5 +64,21 @@ export default async function startDashboardFixture() {
   }));
   registerWebRoutes(server, { publicRoot: resolve("public"), buildRoot: resolve("dist") });
   const url = await server.listen({ host: "127.0.0.1", port: 0 });
-  return { url, close: () => server.close(), send: (id) => pending.push(message(id)) };
+  return {
+    url,
+    close: () => server.close(),
+    send: (id) => {
+      const row = message(id);
+      const relay = getRelay(database);
+
+      relay.publish({
+        id: row.id,
+        received: Date.parse(row.received_at),
+        table,
+        transport: row.transport,
+        address: row.remote_address,
+        ...ingest(row.raw_line),
+      });
+    },
+  };
 }

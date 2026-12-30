@@ -4,13 +4,28 @@ import ingest from "../../../src/backend/syslog/ingest.mjs";
 
 const table = "syslog_v2_20260102";
 function row(line) {
-  return { transport: "udp", address: "127.0.0.1", port: 1234, ...ingest(line) };
+  return {
+    id: "1",
+    received: 123,
+    transport: "udp",
+    address: "127.0.0.1",
+    port: 1234,
+    ...ingest(line),
+  };
 }
 
 test("bounds UTF-8 values and their protocol overhead", () => {
   const record = row(JSON.stringify({ message: "😀".repeat(100), nested: { value: "é" } }));
   const full = planSyslogWrite(table, [record], 10000);
-  const fields = [record.transport, record.address, record.port, record.line, ...record.parsed];
+  const fields = [
+    record.id,
+    record.received,
+    record.transport,
+    record.address,
+    record.port,
+    record.line,
+    ...record.parsed,
+  ];
   const values = fields.reduce(
     (sum, value) =>
       sum +

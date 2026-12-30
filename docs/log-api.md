@@ -1,6 +1,6 @@
 # Log API guide
 
-The log API returns stored messages to readers with access.
+The log API provides history and live messages to readers with access.
 Use a dashboard session or a bearer token configured through `SYSLOGD_API_TOKEN`.
 The token grants access to all logs. Keep it private.
 
@@ -31,11 +31,23 @@ The server checks `Last-Event-ID` first.
 If the header lacks a valid ID, the server uses the query cursor.
 If both checks fail, the server returns HTTP 400.
 
-Before a filtered history request or live poll, the server records the latest stored ID.
-If filtered history has no matches, the live cursor uses that ID.
-A full live page advances only to the last message it sends.
-A shorter page can skip unmatched records through that ID.
-Later matches remain available to later polls.
+The collector assigns a Snowflake ID from `@eliware/common` before it sends each redacted message.
+Keep the ID as a decimal string to preserve all digits.
+The event ID and the record cursor encode the daily table name and the same ID that the database stores.
+The receipt time records when the collector accepted the message.
+
+The stream registers for new messages before it reads stored matches after your cursor.
+It then delivers pending matches and skips duplicate IDs.
+After recovery, each matching message goes directly to the stream.
+Idle connections receive a comment every 15 seconds without a database query.
+
+If a slow connection fills its queue of 256 live messages, the server closes the stream.
+Reconnect with the last event ID to continue.
+The server retries temporary database failures without sending the same live event again.
+A live event confirms receipt only.
+If the database rejects a record or the server stops before storage, history omits the record.
+
+If filtered history has no matches, its live cursor uses the latest ID at the start of the request.
 If the database has no records, the cursor starts at zero for the current day.
 
 ## Filter records

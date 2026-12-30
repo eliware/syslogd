@@ -62,6 +62,14 @@ export default function createSyslogDatabase(config, createPool = mysql.createPo
         await pool.execute(plan.sql, plan.values);
         return plan.count;
       } catch (error) {
+        // The server can commit a write before the connection fails.
+        if (error.code === "ER_DUP_ENTRY") {
+          const [stored] = await pool.execute(
+            `SELECT raw_line FROM \`${table}\` WHERE id = CAST(? AS UNSIGNED)`,
+            [rows[0].id],
+          );
+          if (stored[0]?.raw_line === rows[0].line) return 1;
+        }
         if (
           ![
             "ER_NET_PACKET_TOO_LARGE",

@@ -1,5 +1,11 @@
 # Release Notes
 
+## 27.0.1 — 2026-12-30
+
+### Changed
+
+- Update the lockfile to use `electron-to-chromium` 1.5.516, `json-schema-traverse` 1.1.0 and `minimatch` 11.0.31.
+
 ## 27.0.0 — 2026-12-29
 
 ### Breaking changes
